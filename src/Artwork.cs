@@ -12,6 +12,8 @@ namespace FragTunes
         const int Small = 48;
 
         public BitmapSource Cover { get; private set; }
+        /// <summary>For the spinning record, where scaling the full cover every frame would be wasteful.</summary>
+        public BitmapSource Label { get; private set; }
         public BitmapSource Backdrop { get; private set; }
         public Color Accent { get; private set; }
 
@@ -45,7 +47,11 @@ namespace FragTunes
             }
             var backdrop = BitmapSource.Create(w, h, 96, 96, PixelFormats.Bgra32, null, pixels, w * 4);
             backdrop.Freeze();
-            return new Artwork { Cover = image, Backdrop = backdrop, Accent = accent };
+            double labelScale = 128.0 / Math.Max(image.PixelWidth, image.PixelHeight);
+            var label = new CachedBitmap(new FormatConvertedBitmap(new TransformedBitmap(image, new ScaleTransform(labelScale, labelScale)),
+                PixelFormats.Pbgra32, null, 0), BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+            label.Freeze();
+            return new Artwork { Cover = image, Label = label, Backdrop = backdrop, Accent = accent };
         }
 
         static byte[] BoxBlur(byte[] src, int w, int h, int radius, bool horizontal)

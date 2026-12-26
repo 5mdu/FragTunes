@@ -1,5 +1,6 @@
 <!-- One slim line for people who want as little on screen as possible. -->
 <Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Width="350" Height="36">
+  <Rectangle x:Name="Shadow" Fill="#A0000000" CacheMode="BitmapCache"><Rectangle.Effect><DropShadowEffect BlurRadius="16" ShadowDepth="3" Direction="270" Opacity="0.55"/></Rectangle.Effect></Rectangle>
   <Grid x:Name="ClipHost">
     <Grid x:Name="BgHost">
       <Rectangle x:Name="Backdrop"/>
@@ -20,7 +21,8 @@
     </DockPanel>
     <Grid x:Name="Track" Height="2" VerticalAlignment="Bottom">
       <Rectangle Fill="#28FFFFFF"/>
-      <Border x:Name="Fill" Background="{DynamicResource Accent}" HorizontalAlignment="Left"/>
+      <Border x:Name="Fill" Background="{DynamicResource Accent}"/>
     </Grid>
   </Grid>
+  <Rectangle x:Name="Edge" StrokeThickness="1" IsHitTestVisible="False"><Rectangle.Stroke><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#48FFFFFF" Offset="0"/><GradientStop Color="#14FFFFFF" Offset="1"/></LinearGradientBrush></Rectangle.Stroke></Rectangle>
 </Grid>

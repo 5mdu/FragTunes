@@ -1,0 +1,66 @@
+<!-- The last second or two of the music as a live waveform. -->
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Width="392" Height="102">
+  <Rectangle x:Name="Shadow" Fill="#A0000000" CacheMode="BitmapCache"><Rectangle.Effect><DropShadowEffect BlurRadius="18" ShadowDepth="4" Direction="270" Opacity="0.55"/></Rectangle.Effect></Rectangle>
+  <Grid x:Name="ClipHost">
+    <Grid x:Name="BgHost"><Rectangle x:Name="Backdrop"/><Rectangle x:Name="Scrim"><Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="0.6,1"><GradientStop Color="#5C08090C" Offset="0"/><GradientStop Color="#A808090C" Offset="1"/></LinearGradientBrush></Rectangle.Fill></Rectangle></Grid>
+    <Grid>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <Grid x:Name="CoverBox" Width="102"><Rectangle Fill="#26FFFFFF"/><TextBlock x:Name="NoCover" Text="&#x266A;" FontFamily="Segoe UI Symbol" FontSize="30" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center"/><Rectangle x:Name="Cover"/></Grid>
+      <Grid x:Name="TextHost" Grid.Column="1" Margin="16,11,16,12">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+        <Canvas x:Name="TitleBox" Height="24" ClipToBounds="True"><TextBlock x:Name="Title" FontSize="17" FontWeight="SemiBold" Foreground="White"/></Canvas>
+        <DockPanel Grid.Row="1">
+          <Grid x:Name="TimeBox" DockPanel.Dock="Right" Margin="10,0,0,0"><TextBlock x:Name="Time" FontSize="12" Foreground="#C0FFFFFF" VerticalAlignment="Center"/></Grid>
+          <TextBlock x:Name="Artist" FontSize="13" Foreground="#CCFFFFFF" TextTrimming="CharacterEllipsis"/>
+        </DockPanel>
+        <StackPanel x:Name="Bars" Grid.Row="2" Orientation="Horizontal" Height="26" VerticalAlignment="Bottom">
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,3,0" Fill="{DynamicResource Accent}"/>
+<Rectangle Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Margin="0,0,0,0" Fill="{DynamicResource Accent}"/>
+        </StackPanel>
+      </Grid>
+    </Grid>
+    <Grid x:Name="Track" Height="3" VerticalAlignment="Bottom"><Rectangle Fill="#28FFFFFF"/><Border x:Name="Fill" Background="{DynamicResource Accent}"/></Grid>
+  </Grid>
+  <Rectangle x:Name="Edge" StrokeThickness="1" IsHitTestVisible="False"><Rectangle.Stroke><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#50FFFFFF" Offset="0"/><GradientStop Color="#12FFFFFF" Offset="1"/></LinearGradientBrush></Rectangle.Stroke></Rectangle>
+</Grid>

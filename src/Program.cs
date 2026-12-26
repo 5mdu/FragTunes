@@ -7,14 +7,13 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Forms = System.Windows.Forms;
 
 [assembly: AssemblyTitle("FragTunes")]
 [assembly: AssemblyProduct("FragTunes")]
-[assembly: AssemblyDescription("Now playing overlay for CS2")]
+[assembly: AssemblyDescription("Now playing overlay and crosshair for games")]
 [assembly: AssemblyVersion("1.0.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 
@@ -25,9 +24,6 @@ namespace FragTunes
         [STAThread]
         static int Main(string[] args)
         {
-            // 30 fps is plenty here and leaves the GPU to the game.
-            Timeline.DesiredFrameRateProperty.OverrideMetadata(typeof(Timeline), new FrameworkPropertyMetadata(30));
-
             string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "FragTunes");
             string settingsPath = Value(args, "--settings") ?? Path.Combine(folder, "settings.json");
             Log.Path = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(settingsPath)), "fragtunes.log");
@@ -42,6 +38,7 @@ namespace FragTunes
                 // Starting the app again just brings up the settings of the running copy.
                 if (!first) { openSettings.Set(); return 0; }
                 var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+                app.Resources = (ResourceDictionary)Resource.LoadXaml("Controls.xaml");
                 app.DispatcherUnhandledException += (s, e) => { Log.Write("Unexpected error", e.Exception); e.Handled = true; };
                 using (new Controller(app, settingsPath, openSettings, args)) app.Run();
             }
@@ -62,6 +59,7 @@ namespace FragTunes
         readonly Settings settings;
         readonly MediaReader media = new MediaReader();
         readonly GameWatcher game = new GameWatcher();
+        readonly AudioLevel audio = new AudioLevel();
         readonly OverlayWindow overlay = new OverlayWindow();
         readonly Track demo = Track.Demo();
         readonly DispatcherTimer timer, saveTimer;
@@ -71,53 +69,105 @@ namespace FragTunes
         readonly double exitAfter;
         readonly DateTime started = DateTime.UtcNow;
 
+        readonly CrosshairWindow crosshair = new CrosshairWindow();
         SettingsWindow window;
+        WelcomeWindow welcome;
+        TrayMenu menu;
+        DateTime menuClosed;
+        Native.Rect area;
         Track track;
         DateTime songSince = DateTime.UtcNow;
         int tick;
-        bool reading, enabled = true;
+        bool reading, snappy = true, crosshairChanged, wasInGame;
+        readonly string settingsPath;
 
         public Controller(Application app, string settingsPath, EventWaitHandle openSettings, string[] args)
         {
             this.app = app;
+            this.settingsPath = settingsPath;
             bool firstRun = !File.Exists(settingsPath);
             settings = Settings.Load(settingsPath);
             useDemo = args.Contains("--demo");
             double.TryParse(Program.Value(args, "--exit-after"), out exitAfter);
+            Music.Loudness = audio.Read;
+            Music.Bands = new Spectrum(audio).Read;
             overlay.View.Apply(settings);
 
             saveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
-            saveTimer.Tick += delegate { saveTimer.Stop(); settings.Save(settingsPath); };
+            saveTimer.Tick += delegate { SaveNow(); };
             settings.PropertyChanged += delegate
             {
                 overlay.View.Apply(settings);
+                overlay.Place(settings, area, true);
+                crosshairChanged = true;
                 saveTimer.Stop();
                 saveTimer.Start();
             };
 
             using (var icon = Resource.Open("icon.ico"))
                 tray = new Forms.NotifyIcon { Icon = new System.Drawing.Icon(icon, Forms.SystemInformation.SmallIconSize), Text = "FragTunes", Visible = true };
-            var menu = new Forms.ContextMenuStrip();
-            menu.Items.Add("Settings", null, delegate { OpenSettings(); });
-            var toggle = new Forms.ToolStripMenuItem("Show overlay") { Checked = true, CheckOnClick = true };
-            toggle.CheckedChanged += delegate { enabled = toggle.Checked; };
-            menu.Items.Add(toggle);
-            menu.Items.Add(new Forms.ToolStripSeparator());
-            menu.Items.Add("Exit", null, delegate { app.Shutdown(); });
-            tray.ContextMenuStrip = menu;
+            tray.MouseUp += (s, e) => { if (e.Button == Forms.MouseButtons.Right) OpenMenu(); };
             tray.DoubleClick += delegate { OpenSettings(); };
 
             waiter = ThreadPool.RegisterWaitForSingleObject(openSettings,
-                delegate { app.Dispatcher.BeginInvoke(new Action(OpenSettings)); }, null, -1, false);
+                delegate { app.Dispatcher.BeginInvoke(new Action(Greet)); }, null, -1, false);
 
             timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
             timer.Tick += delegate { Tick(); };
             timer.Start();
-            app.Exit += delegate { if (saveTimer.IsEnabled) settings.Save(settingsPath); };
+            app.Exit += delegate { SaveNow(); };
+            app.SessionEnding += delegate { SaveNow(); };
 
             if (firstRun) settings.Save(settingsPath);
             if ((firstRun || !args.Contains("--quiet")) && !args.Contains("--no-window"))
-                app.Dispatcher.BeginInvoke(new Action(OpenSettings));
+                app.Dispatcher.BeginInvoke(new Action(Greet));
+        }
+
+        /// <summary>Changes are saved shortly after the last one, or right away when something closes.</summary>
+        void SaveNow()
+        {
+            if (!saveTimer.IsEnabled) return;
+            saveTimer.Stop();
+            settings.Save(settingsPath);
+        }
+
+        /// <summary>Welcome animation, then the settings. Skipped when a game is in front.</summary>
+        void Greet()
+        {
+            Native.Rect ignored;
+            if (window != null || welcome != null || game.IsActive(settings, out ignored)) { OpenSettings(); return; }
+            welcome = new WelcomeWindow(settings, track != null ? track.Art : demo.Art, settings.Welcomed);
+            settings.Welcomed = true;
+            welcome.Closed += delegate { welcome = null; };
+            welcome.Play(OpenSettings);
+        }
+
+        /// <summary>In game, Windows should always pick the game over this app when both want the CPU.</summary>
+        void SetSnappy(bool on)
+        {
+            snappy = on;
+            using (var me = System.Diagnostics.Process.GetCurrentProcess())
+                me.PriorityClass = on ? System.Diagnostics.ProcessPriorityClass.Normal : System.Diagnostics.ProcessPriorityClass.BelowNormal;
+            Native.SetEfficiencyMode(!on);
+        }
+
+        void OpenMenu()
+        {
+            // The same click that closes an open menu should not open it again.
+            if (menu != null || (DateTime.UtcNow - menuClosed).TotalMilliseconds < 200) return;
+            menu = new TrayMenu(settings);
+            menu.ShowTrack(track);
+            menu.CommandSent += SendCommand;
+            menu.SettingsRequested += OpenSettings;
+            menu.ExitRequested += () => app.Shutdown();
+            menu.Closed += delegate { menu = null; menuClosed = DateTime.UtcNow; };
+            menu.Open(Forms.Cursor.Position);
+        }
+
+        async void SendCommand(MediaReader.Command command)
+        {
+            try { await media.Send(command); }
+            catch (Exception e) { Log.Write("The player did not accept the command", e); }
         }
 
         void OpenSettings()
@@ -125,10 +175,10 @@ namespace FragTunes
             if (window == null)
             {
                 window = new SettingsWindow(settings);
-                window.Closed += delegate { window = null; };
-                window.Preview.Show(track ?? demo);
+                window.CommandSent += SendCommand;
+                window.Closed += delegate { window = null; songSince = DateTime.UtcNow; SaveNow(); };
+                window.ShowTrack(track ?? demo);
                 window.Show();
-                window.Preview.Enter();
             }
             if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Normal;
             window.Activate();
@@ -137,25 +187,35 @@ namespace FragTunes
         void Tick()
         {
             if (exitAfter > 0 && (DateTime.UtcNow - started).TotalSeconds > exitAfter) { app.Shutdown(); return; }
-            if (tick++ % 4 == 0 && !reading) ReadSong();
+            // Look for song changes every second, or less often while nothing is on screen.
+            bool idle = !overlay.IsVisible && window == null && menu == null;
+            if (tick++ % (idle ? 8 : 4) == 0 && !reading) ReadSong();
 
-            Native.Rect area;
-            bool inGame = game.IsActive(out area);
+            bool inGame = game.IsActive(settings, out area);
             if (!inGame)
             {
                 var screen = Forms.Screen.PrimaryScreen.Bounds;
                 area = new Native.Rect { Left = screen.Left, Top = screen.Top, Right = screen.Right, Bottom = screen.Bottom };
             }
 
-            // While the settings are open the overlay is always up, so changes can be seen in place.
-            bool editing = window != null && window.WindowState != WindowState.Minimized;
-            var song = track ?? (editing ? demo : null);
-            bool visible = enabled && song != null;
-            if (visible && !editing)
-                visible = (inGame || !settings.OnlyInGame)
-                    && (song.Playing || !settings.HideWhenPaused)
-                    && (settings.ShowSeconds < 1 || (DateTime.UtcNow - songSince).TotalSeconds < settings.ShowSeconds);
+            if (demo.CurrentPosition() >= demo.Length) { demo.Position = TimeSpan.Zero; demo.Stamp = DateTime.UtcNow; }
 
+            // In pop-up mode, also show what is playing when a game comes to the front.
+            if (inGame && !wasInGame) songSince = DateTime.UtcNow;
+            wasInGame = inGame;
+            LiveBars.Paused = inGame;
+
+            // While the settings are open or the overlay is unlocked it is always up, so changes can be seen in place.
+            bool open = window != null && window.WindowState != WindowState.Minimized;
+            bool editing = (open || settings.CanDrag) && !inGame;
+            var song = track ?? (editing ? demo : null);
+            // Snappy while the settings are open, out of the way the rest of the time.
+            if (editing != snappy) SetSnappy(editing);
+            bool visible = settings.OverlayOn && song != null;
+            if (visible && !editing)
+                visible = (inGame || settings.ShowIn == "Everywhere")
+                    && (song.Playing || !settings.HideWhenPaused)
+                    && (settings.ShowWhen == "Always" || (DateTime.UtcNow - songSince).TotalSeconds < settings.ShowSeconds);
             if (visible)
             {
                 overlay.View.Show(song);
@@ -163,7 +223,11 @@ namespace FragTunes
                 overlay.Place(settings, area);
             }
             else overlay.SetShown(false);
-            if (editing) window.Preview.Show(song);
+            // Only grabbable outside of games, so it can never swallow a click while playing.
+            overlay.SetMovable(settings.CanDrag && visible && !inGame);
+            crosshair.Update(settings, settings.CrosshairOn && inGame, area, crosshairChanged);
+            crosshairChanged = false;
+            if (open) window.ShowTrack(track ?? demo);
         }
 
         async void ReadSong()
@@ -174,6 +238,8 @@ namespace FragTunes
                 var next = useDemo ? demo : await media.Read(settings.IgnoreBrowsers);
                 if (next != null && (track == null || track.Key != next.Key)) songSince = DateTime.UtcNow;
                 track = next;
+                audio.Follow(next != null ? next.AppId : null);
+                if (menu != null) menu.ShowTrack(track);
             }
             catch (Exception e) { Log.Write("Could not read the current song", e); }
             finally { reading = false; }
@@ -195,37 +261,49 @@ namespace FragTunes
         {
             Directory.CreateDirectory(folder);
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            app.Resources = (ResourceDictionary)Resource.LoadXaml("Controls.xaml");
             app.Startup += async delegate
             {
                 try
                 {
-                    foreach (var style in new[] { "Cover", "Vinyl", "Minimal", "Ticker" })
+                    foreach (var style in new[] { "Cover", "Wave", "Vinyl", "Minimal", "Ticker", "Poster" })
                     {
                         var view = new OverlayView { Opacity = 1, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
                         view.Apply(new Settings { Style = style });
-                        var stage = new Border { Width = 460, Height = 150, Child = view, Background = (Brush)Resource.LoadXaml("Stage.xaml") };
+                        var stage = new Border { Width = 460, Height = style == "Poster" ? 300 : 150, Child = view, Background = (Brush)Resource.LoadXaml("Stage.xaml") };
                         view.Show(Track.Demo());
                         Layout(stage);
-                        view.UpdateProgress();
-                        Layout(stage);
-                        Save(stage, 460, 150, Path.Combine(folder, "style-" + style.ToLowerInvariant() + ".png"));
+                        Save(stage, 460, stage.Height, Path.Combine(folder, "style-" + style.ToLowerInvariant() + ".png"));
                     }
 
                     var window = new SettingsWindow(new Settings())
                     {
-                        ShowActivated = false, ShowInTaskbar = false, Left = -12000, Top = 0, Height = 740,
+                        ShowActivated = false, ShowInTaskbar = false, Left = -12000, Top = 0,
                         WindowStartupLocation = WindowStartupLocation.Manual
                     };
-                    window.Preview.Show(Track.Demo());
+                    window.ShowTrack(Track.Demo());
                     window.Show();
-                    window.Preview.Enter();
-                    await Task.Delay(1200);
                     var ui = (FrameworkElement)window.Content;
-                    Save(ui, ui.ActualWidth, ui.ActualHeight, Path.Combine(folder, "settings.png"));
-                    var scroll = (ScrollViewer)ui.FindName("Scroll");
-                    scroll.ScrollToEnd();
-                    await Task.Delay(300);
-                    Save(ui, ui.ActualWidth, ui.ActualHeight, Path.Combine(folder, "settings-2.png"));
+                    var tabs = (ListBox)ui.FindName("Tabs");
+                    foreach (var name in new[] { "settings", "settings-color", "settings-position", "settings-crosshair", "settings-behavior" })
+                    {
+                        await Task.Delay(1000);
+                        Save(ui, ui.ActualWidth, ui.ActualHeight, Path.Combine(folder, name + ".png"));
+                        tabs.SelectedIndex++;
+                    }
+
+                    var hello = new WelcomeWindow(new Settings(), Artwork.Demo(), false) { ShowActivated = false, WindowStartupLocation = WindowStartupLocation.Manual, Left = -12000, Top = 0 };
+                    hello.Play(delegate { });
+                    await Task.Delay(1300);
+                    ui = (FrameworkElement)hello.Content;
+                    Save(ui, ui.ActualWidth + 60, ui.ActualHeight + 60, Path.Combine(folder, "welcome.png"));
+
+                    var menu = new TrayMenu(new Settings()) { ShowActivated = false, Left = -12000, Top = 0 };
+                    menu.ShowTrack(Track.Demo());
+                    menu.Show();
+                    await Task.Delay(700);
+                    ui = (FrameworkElement)menu.Content;
+                    Save(ui, ui.ActualWidth + 36, ui.ActualHeight + 36, Path.Combine(folder, "tray-menu.png"));
                 }
                 catch (Exception e) { File.WriteAllText(Path.Combine(folder, "error.txt"), e.ToString()); }
                 app.Shutdown();

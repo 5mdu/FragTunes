@@ -1,6 +1,15 @@
-<LinearGradientBrush xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" StartPoint="0,0" EndPoint="0.25,1">
-  <GradientStop Color="#8FA3AE" Offset="0"/>
-  <GradientStop Color="#C2AF8A" Offset="0.45"/>
-  <GradientStop Color="#7A6448" Offset="0.75"/>
-  <GradientStop Color="#4A3D2E" Offset="1"/>
-</LinearGradientBrush>
+<!-- An original desert town at dusk, used behind previews. -->
+<DrawingBrush xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Stretch="UniformToFill" AlignmentY="Bottom">
+  <DrawingBrush.Drawing><DrawingGroup ClipGeometry="M0,0 H900 V270 H0Z">
+    <GeometryDrawing Geometry="M0,0 H900 V270 H0Z"><GeometryDrawing.Brush><LinearGradientBrush EndPoint="0,1"><GradientStop Color="#2A3350" Offset="0"/><GradientStop Color="#7C5F78" Offset="0.42"/><GradientStop Color="#E29A6E" Offset="0.66"/></LinearGradientBrush></GeometryDrawing.Brush></GeometryDrawing>
+    <GeometryDrawing Brush="#8E6A78" Geometry="M0,152 H70 V128 H128 V146 H196 V98 H204 A20,20 0 0 1 244,98 H252 V146 H330 V120 H392 V152 H470 V134 H560 V112 H574 V70 H600 V112 H640 V140 H730 V122 H800 V148 H900 V270 H0Z"/>
+    <GeometryDrawing Brush="#65506A" Geometry="M0,120 H96 V164 H180 V136 H300 V172 H620 V142 H700 V110 H812 V130 H900 V270 H0Z"/>
+    <GeometryDrawing Brush="#F0B070" Geometry="M34,140 h14 v24 h-14Z M64,140 h14 v24 h-14Z M206,156 h12 v20 h-12Z M236,156 h12 v20 h-12Z M266,156 h12 v20 h-12Z M728,130 h16 v28 h-16Z M766,130 h16 v28 h-16Z M836,150 h14 v24 h-14Z"/>
+    <GeometryDrawing Brush="#4E4059" Geometry="M352,214 V178 H560 V214 H508 V206 A26,26 0 0 0 456,206 V214Z"/>
+    <GeometryDrawing Geometry="M0,210 H900 V270 H0Z"><GeometryDrawing.Brush><LinearGradientBrush EndPoint="0,1"><GradientStop Color="#4A3B50" Offset="0"/><GradientStop Color="#262233" Offset="1"/></LinearGradientBrush></GeometryDrawing.Brush></GeometryDrawing>
+    <GeometryDrawing Brush="#382E42" Geometry="M640,168 h62 v62 h-62Z M704,186 h44 v44 h-44Z"/>
+    <GeometryDrawing Geometry="M644,172 h54 v54 h-54Z M644,172 l54,54 M708,190 h36 v36 h-36Z M744,190 l-36,36"><GeometryDrawing.Pen><Pen Brush="#57475F" Thickness="4"/></GeometryDrawing.Pen></GeometryDrawing>
+    <GeometryDrawing Brush="#221E2C" Geometry="M0,60 H40 V250 L0,262Z M860,40 H900 V264 L860,250Z"/>
+    <GeometryDrawing Geometry="M0,0 H900 V270 H0Z"><GeometryDrawing.Brush><LinearGradientBrush EndPoint="0,1"><GradientStop Color="#00000000" Offset="0.5"/><GradientStop Color="#4A000000" Offset="1"/></LinearGradientBrush></GeometryDrawing.Brush></GeometryDrawing>
+  </DrawingGroup></DrawingBrush.Drawing>
+</DrawingBrush>

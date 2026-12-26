@@ -1,10 +1,13 @@
 using System;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
 using System.Windows.Shapes;
+using System.Windows.Threading;
 
 namespace FragTunes
 {
@@ -14,21 +17,50 @@ namespace FragTunes
     /// </summary>
     public class OverlayView : Border
     {
-        static readonly Color DefaultAccent = Color.FromRgb(0xF0, 0xA6, 0x3C);
+        public static readonly Color DefaultAccent = Color.FromRgb(0xF0, 0xA6, 0x3C);
+        static readonly IEasingFunction Out = Freeze(new QuinticEase { EasingMode = EasingMode.EaseOut });
+        static readonly IEasingFunction In = Freeze(new CubicEase { EasingMode = EasingMode.EaseIn });
+        static readonly IEasingFunction InOut = Freeze(new SineEase { EasingMode = EasingMode.EaseInOut });
+
+        /// <summary>Playback position from 0 to 1.</summary>
+        static readonly DependencyProperty ProgressProperty = DependencyProperty.Register("Progress", typeof(double),
+            typeof(OverlayView), new PropertyMetadata(0.0, (o, e) => ((OverlayView)o).DrawProgress()));
 
         readonly TranslateTransform slide = new TranslateTransform();
+        readonly ScaleTransform zoom = new ScaleTransform(1, 1);
+        readonly DispatcherTimer frames = new DispatcherTimer(DispatcherPriority.Render);
+        readonly Stopwatch clock = Stopwatch.StartNew();
+        readonly RotateTransform spin = new RotateTransform();
+
         FrameworkElement root;
-        string loadedStyle;
+        string loadedStyle, marqueeKey, progressKey;
         Brush scrimBrush;
+        SolidColorBrush accent = new SolidColorBrush(DefaultAccent);
+        ScaleTransform[] bars = new ScaleTransform[0];
         Settings settings;
         Track track;
+        Artwork shownArt;
+        DateTime holdArtUntil;
         bool running;
+        int swap, settle;
+        double lastSpin, lastBars, spinSpeed, cacheScale;
+        double[] levels = new double[0];
+        bool hasDisc, spinTurn;
+        double coverWidth;
+        Thickness textMargin;
+        int quiet;
 
         public OverlayView()
         {
-            RenderTransform = slide;
+            RenderTransformOrigin = new Point(0.5, 0.5);
+            RenderTransform = new TransformGroup { Children = { zoom, slide } };
             Opacity = 0;
+            frames.Tick += delegate { Frame(); };
         }
+
+        static IEasingFunction Freeze(EasingFunctionBase ease) { ease.Freeze(); return ease; }
+
+        bool Animated { get { return running && settings.Animations; } }
 
         T Part<T>(string name) where T : class { return root.FindName(name) as T; }
 
@@ -38,125 +70,351 @@ namespace FragTunes
             if (e != null) e.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
         }
 
+        T Smooth<T>(T animation) where T : Timeline
+        {
+            Timeline.SetDesiredFrameRate(animation, settings.Motion == "Smooth" ? 60 : 30);
+            return animation;
+        }
+
+        DoubleAnimation To(double value, int ms, IEasingFunction ease, int delay = 0)
+        {
+            return Smooth(new DoubleAnimation(value, TimeSpan.FromMilliseconds(ms))
+            { EasingFunction = ease, BeginTime = TimeSpan.FromMilliseconds(delay) });
+        }
+
+        // ---- settings ----
+
         public void Apply(Settings s)
         {
             settings = s;
-            if (loadedStyle != s.Style)
-            {
-                try { root = (FrameworkElement)Resource.LoadXaml("style." + s.Style + ".xaml"); }
-                catch (ArgumentException) { root = (FrameworkElement)Resource.LoadXaml("style.Cover.xaml"); }
-                loadedStyle = s.Style;
-                Child = root;
-                var scrim = Part<Shape>("Scrim");
-                scrimBrush = scrim != null ? scrim.Fill : null;
-                var clip = Part<FrameworkElement>("ClipHost");
-                if (clip != null) clip.SizeChanged += delegate { UpdateClip(); };
-                var box = Part<FrameworkElement>("TitleBox");
-                if (box != null) box.SizeChanged += delegate { UpdateMarquee(); };
-                var bar = Part<FrameworkElement>("Track");
-                if (bar != null) bar.SizeChanged += delegate { UpdateProgress(); };
-            }
+            bool newStyle = loadedStyle != s.Style;
+            if (newStyle) LoadStyle(s.Style);
 
-            System.Windows.Documents.TextElement.SetFontFamily(root, new FontFamily(s.Font + ", Segoe UI"));
+            TextElement.SetFontFamily(root, new FontFamily(s.Font + ", Segoe UI"));
             Toggle("CoverBox", s.ShowCover);
             Toggle("Track", s.ShowProgress);
             Toggle("RingBox", s.ShowProgress);
             Toggle("Bars", s.ShowBars);
 
             var host = Part<UIElement>("BgHost");
+            bool panel = host != null && s.Background != "None";
             if (host != null)
             {
-                host.Visibility = s.Background == "None" ? Visibility.Collapsed : Visibility.Visible;
+                host.Visibility = panel ? Visibility.Visible : Visibility.Collapsed;
                 host.Opacity = s.BackgroundStrength;
                 Part<Shape>("Scrim").Fill = s.Background == "Artwork" ? scrimBrush : new SolidColorBrush(Color.FromRgb(0x0E, 0x10, 0x14));
             }
-            var text = Part<UIElement>("TextHost");
-            if (text != null)
-                text.Effect = host == null || s.Background == "None"
-                    ? new DropShadowEffect { BlurRadius = 6, ShadowDepth = 1, Opacity = 0.9, Color = Colors.Black }
-                    : null;
+            Toggle("Shadow", panel);
+            Toggle("Edge", panel);
+            // Shadows go on each text separately. One on the whole group would be redrawn with every bar movement.
+            foreach (var name in new[] { "CoverBox", "TitleBox", "Artist", "TimeBox", "TotalBox" })
+            {
+                var part = Part<UIElement>(name);
+                if (part != null && (name != "CoverBox" || host == null) && (part.Effect == null) != panel)
+                    part.Effect = panel ? null : new DropShadowEffect { BlurRadius = 7, ShadowDepth = 1, Opacity = 0.95, Color = Colors.Black };
+            }
 
-            UpdateClip();
-            if (track != null) Fill();
+            frames.Interval = TimeSpan.FromMilliseconds(s.Motion == "Smooth" ? 15 : s.Motion == "Light" ? 80 : hasDisc && s.ShowBars ? 20 : 30);
+            UpdateCorners();
+            if (track == null) return;
+            if (newStyle) { FillText(); progressKey = null; }
+            ApplyArt(shownArt, false);
+            UpdateTime();
+            SyncProgress();
+            UpdateMarquee();
             UpdateMotion();
+            if (newStyle && Animated) Enter();
         }
 
-        void UpdateClip()
+        void LoadStyle(string style)
+        {
+            try { root = (FrameworkElement)Resource.LoadXaml("style." + style + ".xaml"); }
+            catch (ArgumentException) { root = (FrameworkElement)Resource.LoadXaml("style.Cover.xaml"); }
+            loadedStyle = style;
+            marqueeKey = null;
+            Child = root;
+            root.Resources["Accent"] = accent = new SolidColorBrush(accent.Color);
+            if (cacheScale > 0) CacheLayers(cacheScale);
+
+            var scrim = Part<Shape>("Scrim");
+            scrimBrush = scrim != null ? scrim.Fill : null;
+            var inner = Part<FrameworkElement>("CoverBox");
+            coverWidth = inner.Width;
+            textMargin = Part<FrameworkElement>("TextHost").Margin;
+            var clip = Part<FrameworkElement>("ClipHost");
+            if (clip != null) clip.SizeChanged += delegate { UpdateCorners(); };
+            var box = Part<FrameworkElement>("TitleBox");
+            box.SizeChanged += delegate { UpdateMarquee(); };
+            var fill = Part<FrameworkElement>("Fill");
+            if (fill != null)
+            {
+                fill.RenderTransform = new TranslateTransform();
+                Part<FrameworkElement>("Track").SizeChanged += delegate { DrawProgress(); };
+            }
+            var disc = Part<UIElement>("Disc");
+            hasDisc = disc != null;
+            if (hasDisc) disc.RenderTransform = spin;
+
+            var panel = Part<Panel>("Bars");
+            bars = new ScaleTransform[panel.Children.Count];
+            bool wide = bars.Length > 8;
+            for (int i = 0; i < bars.Length; i++)
+            {
+                panel.Children[i].RenderTransformOrigin = new Point(0.5, wide ? 0.5 : 1);
+                panel.Children[i].RenderTransform = bars[i] = new ScaleTransform(1, wide ? 0.3 + 0.55 * Math.Abs(Math.Sin(i * 0.9) * Math.Sin(i * 0.37 + 1)) : 0.4 + 0.5 * Math.Abs(Math.Sin(i * 1.9 + 0.6)));
+            }
+        }
+
+        /// <summary>
+        /// Keeps still layers as ready-made pictures at their exact size on screen, so moving parts
+        /// can be drawn over them without repainting what is underneath.
+        /// </summary>
+        public void CacheLayers(double pixelsPerUnit)
+        {
+            cacheScale = pixelsPerUnit;
+            foreach (var name in new[] { "BgHost", "Record", "Gloss" })
+            {
+                var layer = Part<UIElement>(name);
+                if (layer == null) continue;
+                var cache = layer.CacheMode as BitmapCache;
+                if (cache == null || cache.RenderAtScale != pixelsPerUnit)
+                    layer.CacheMode = new BitmapCache(pixelsPerUnit) { SnapsToDevicePixels = true };
+            }
+        }
+
+        /// <summary>Rounds the panel, and everything inside along with it, so nothing pokes into a round corner.</summary>
+        void UpdateCorners()
         {
             var clip = Part<FrameworkElement>("ClipHost");
-            if (clip == null || settings == null || clip.ActualWidth <= 0) return;
+            if (clip == null) RoundCover(Math.Min(16, settings.Corners * 0.4));
+            if (clip == null || clip.ActualWidth <= 0) return;
             double r = Math.Min(settings.Corners, clip.ActualHeight / 2);
             clip.Clip = new RectangleGeometry(new Rect(0, 0, clip.ActualWidth, clip.ActualHeight), r, r);
+            foreach (var name in new[] { "Edge", "Shadow" })
+            {
+                var shape = Part<Rectangle>(name);
+                if (shape != null) { shape.RadiusX = r; shape.RadiusY = r; }
+            }
+
+            var text = Part<FrameworkElement>("TextHost");
+            if (loadedStyle == "Cover" || loadedStyle == "Poster")
+            {
+                // The art sits 12 units inside the panel, so this keeps both curves parallel.
+                RoundCover(Math.Max(Math.Min(9, r * 0.56), r - 12));
+                double room = Math.Max(0, r - 16) * 0.35;
+                bool alone = loadedStyle == "Poster" || !settings.ShowCover;
+                text.Margin = new Thickness(textMargin.Left + (alone ? room : 0), textMargin.Top, textMargin.Right + room, textMargin.Bottom);
+            }
+            else if (loadedStyle == "Wave" || loadedStyle == "Ticker")
+            {
+                // The art fills the whole side of the panel. The rounder that gets, the more it becomes a tile of its own.
+                bool slim = loadedStyle == "Ticker";
+                double start = slim ? 8 : 18, full = slim ? 18 : 40, tile = Math.Max(0, Math.Min(1, (r - start) / (full - start)));
+                double inset = tile * (slim ? 4 : 10);
+                var box = Part<FrameworkElement>("CoverBox");
+                box.Margin = new Thickness(inset);
+                box.Width = coverWidth - 2 * inset;
+                RoundCover(tile * (r - inset));
+                // The line along the bottom ends where the corners begin.
+                Part<FrameworkElement>("Track").Margin = new Thickness(r, 0, r, 0);
+            }
         }
 
-        /// <summary>Shows a track. A different song slides out and back in.</summary>
+        void RoundCover(double radius)
+        {
+            foreach (var part in Part<Panel>("CoverBox").Children)
+            {
+                var shape = part as Rectangle;
+                if (shape != null) { shape.RadiusX = radius; shape.RadiusY = radius; }
+            }
+        }
+
+        // ---- song ----
+
+        /// <summary>Shows a track. Between songs the panel stays put while text and art change.</summary>
         public void Show(Track next)
         {
-            bool newSong = track == null || track.Key != next.Key;
-            bool newArt = track == null || track.Art != next.Art;
-            bool playChanged = track == null || track.Playing != next.Playing;
-            bool animate = newSong && track != null && running && settings.Animations;
+            bool first = track == null;
+            bool newSong = first || track.Key != next.Key;
+            bool playChanged = first || track.Playing != next.Playing;
             track = next;
-            if (animate)
-            {
-                var fadeOut = new DoubleAnimation(0, TimeSpan.FromMilliseconds(160));
-                fadeOut.Completed += delegate { Fill(); if (running) Enter(); };
-                BeginAnimation(OpacityProperty, fadeOut);
-            }
-            else if (newSong || newArt) Fill();
+
+            if (newSong && !first && Animated) SwapText();
+            else if (newSong) { swap++; FillText(); }
+
+            // Art tends to arrive after the title. Keep the old cover until then instead of blinking.
+            if (newSong && !first && next.Art == null) holdArtUntil = DateTime.UtcNow.AddSeconds(1.5);
+            if (first || next.Art != shownArt && (next.Art != null || DateTime.UtcNow > holdArtUntil))
+                ApplyArt(next.Art, !first && Animated);
+
+            UpdateTime();
+            SyncProgress();
             if (playChanged) UpdateMotion();
-            UpdateProgress();
         }
 
-        void Fill()
+        void SwapText()
         {
+            int mine = ++swap;
+            string[] names = { "TitleBox", "Artist" };
+            var transform = new TranslateTransform[names.Length];
+            for (int i = 0; i < names.Length; i++)
+            {
+                var e = Part<UIElement>(names[i]);
+                if (e == null) continue;
+                transform[i] = new TranslateTransform();
+                e.RenderTransform = transform[i];
+                transform[i].BeginAnimation(TranslateTransform.YProperty, To(-7, 150, In));
+                var fade = To(0, 150, In);
+                if (i == 0) fade.Completed += delegate
+                {
+                    if (mine != swap) return;
+                    FillText();
+                    UpdateMarquee();
+                    for (int j = 0; j < names.Length; j++)
+                    {
+                        var part = Part<UIElement>(names[j]);
+                        if (part == null || transform[j] == null) continue;
+                        var rise = To(0, 480, Out, j * 55);
+                        rise.From = 11;
+                        transform[j].BeginAnimation(TranslateTransform.YProperty, rise);
+                        part.BeginAnimation(OpacityProperty, To(1, 340, Out, j * 55));
+                    }
+                };
+                e.BeginAnimation(OpacityProperty, fade);
+            }
+        }
+
+        void FillText()
+        {
+            foreach (var name in new[] { "TitleBox", "Artist" })
+            {
+                var e = Part<UIElement>(name);
+                if (e != null) { e.BeginAnimation(OpacityProperty, null); e.RenderTransform = null; }
+            }
             var title = Part<TextBlock>("Title");
             var artist = Part<TextBlock>("Artist");
-            if (artist == null && track.Artist != "") title.Text = track.Title + "  \u2022  " + track.Artist;
-            else title.Text = track.Title;
+            title.Text = artist == null && track.Artist != "" ? track.Title + "  \u2022  " + track.Artist : track.Title;
             if (artist != null)
             {
                 artist.Text = track.Artist;
                 artist.Visibility = track.Artist == "" ? Visibility.Collapsed : Visibility.Visible;
             }
-
-            var art = track.Art;
-            var accent = settings.CustomAccent() ?? (art != null ? art.Accent : DefaultAccent);
-            var accentBrush = new SolidColorBrush(accent);
-            accentBrush.Freeze();
-            root.Resources["Accent"] = accentBrush;
-
-            SetImage("Cover", art != null ? art.Cover : null);
-            SetImage("Backdrop", settings.Background == "Artwork" && art != null ? art.Backdrop : null);
-            Toggle("NoCover", art == null);
-            UpdateMarquee();
-            UpdateProgress();
         }
 
-        void SetImage(string part, ImageSource image)
+        void ApplyArt(Artwork art, bool crossfade)
+        {
+            shownArt = art;
+            var color = settings.CustomAccent() ?? (art != null ? art.Accent : DefaultAccent);
+            if (Animated) accent.BeginAnimation(SolidColorBrush.ColorProperty,
+                Smooth(new ColorAnimation(color, TimeSpan.FromMilliseconds(600)) { EasingFunction = InOut }));
+            else { accent.BeginAnimation(SolidColorBrush.ColorProperty, null); accent.Color = color; }
+
+            SetImage("Cover", art == null ? null : hasDisc ? art.Label : art.Cover, crossfade);
+            SetImage("Backdrop", settings.Background == "Artwork" && art != null ? art.Backdrop : null, crossfade);
+            Toggle("NoCover", art == null);
+        }
+
+        void SetImage(string part, ImageSource image, bool crossfade)
         {
             var shape = Part<Shape>(part);
             if (shape == null) return;
-            shape.Fill = image == null ? null : new ImageBrush(image) { Stretch = Stretch.UniformToFill };
+            var old = shape.Fill as ImageBrush;
+            if ((old == null ? null : old.ImageSource) == image) return;
+            var host = shape.Parent as Panel;
+            if (crossfade && old != null && host != null)
+            {
+                // Leave the old picture on top of the new one and fade it away.
+                var ghost = (Shape)Activator.CreateInstance(shape.GetType());
+                ghost.Fill = old;
+                ghost.Margin = shape.Margin;
+                var from = shape as Rectangle;
+                if (from != null) { ((Rectangle)ghost).RadiusX = from.RadiusX; ((Rectangle)ghost).RadiusY = from.RadiusY; }
+                host.Children.Insert(host.Children.IndexOf(shape) + 1, ghost);
+                var fade = To(0, 650, InOut);
+                fade.Completed += delegate { host.Children.Remove(ghost); };
+                ghost.BeginAnimation(OpacityProperty, fade);
+            }
+            if (image == null) { shape.Fill = null; return; }
+            var brush = new ImageBrush(image) { Stretch = Stretch.UniformToFill };
+            brush.Freeze();
+            shape.Fill = brush;
         }
 
-        public void UpdateProgress()
-        {
-            if (track == null || root == null) return;
-            bool known = track.Length.TotalSeconds > 1;
-            var now = track.CurrentPosition();
-            double ratio = known ? now.TotalSeconds / track.Length.TotalSeconds : 0;
+        // ---- progress ----
 
+        void SyncProgress()
+        {
+            double length = track.Length.TotalSeconds;
+            double target = length > 1 ? Math.Min(1, track.CurrentPosition().TotalSeconds / length) : 0;
+            double shown = (double)GetValue(ProgressProperty);
+            string key = track.Key + track.Playing + length;
+            bool jumped = key != progressKey || Math.Abs(shown - target) * length > 1.5;
+            bool first = progressKey == null;
+            progressKey = key;
+
+            if (jumped && !first && Animated)
+            {
+                // A new song or a seek: ease over to the new place.
+                int mine = ++settle;
+                var move = To(target, 550, Out);
+                move.Completed += delegate
+                {
+                    if (mine != settle) return;
+                    settle = 0;
+                    SetProgress(target);
+                };
+                BeginAnimation(ProgressProperty, move);
+            }
+            // Normal playback creeps along by less than a pixel at a time, so only redraw when it would show.
+            else if (settle == 0 || first)
+            {
+                var bar = Part<FrameworkElement>("Track");
+                double pixels = bar != null ? bar.ActualWidth : 290;
+                if (jumped || Math.Abs(shown - target) * pixels >= 0.4) SetProgress(target);
+            }
+        }
+
+        void SetProgress(double value)
+        {
+            BeginAnimation(ProgressProperty, null);
+            SetValue(ProgressProperty, value);
+        }
+
+        void DrawProgress()
+        {
+            if (root == null) return;
+            double ratio = (double)GetValue(ProgressProperty);
             var bar = Part<FrameworkElement>("Track");
             var fill = Part<FrameworkElement>("Fill");
-            if (bar != null && fill != null) fill.Width = bar.ActualWidth * ratio;
-
+            if (fill != null && bar.ActualWidth > 0)
+            {
+                if (bar.Clip == null || bar.Clip.Bounds.Width != bar.ActualWidth)
+                {
+                    double r = bar.ActualHeight >= 4 ? bar.ActualHeight / 2 : 0;
+                    bar.Clip = new RectangleGeometry(new Rect(0, 0, bar.ActualWidth, bar.ActualHeight), r, r);
+                }
+                ((TranslateTransform)fill.RenderTransform).X = (ratio - 1) * bar.ActualWidth;
+            }
             var ring = Part<Path>("Ring");
             if (ring != null) ring.Data = Arc(ring.Width / 2, ring.Width / 2 - ring.StrokeThickness / 2, ratio);
+        }
 
-            Toggle("TimeBox", known && settings.ShowTime);
-            var time = Part<TextBlock>("Time");
-            if (time != null) time.Text = Format(now) + " / " + Format(track.Length);
+        void UpdateTime()
+        {
+            bool show = settings.ShowTime && track.Length.TotalSeconds > 1;
+            Toggle("TimeBox", show);
+            Toggle("TotalBox", show);
+            string now = Format(track.CurrentPosition()), total = Format(track.Length);
+            // Styles either have one "1:23 / 3:34" text or separate ones at both ends of the bar.
+            SetText("Time", now + " / " + total);
+            SetText("Elapsed", now);
+            SetText("Total", total);
+        }
+
+        void SetText(string name, string text)
+        {
+            var block = Part<TextBlock>(name);
+            if (block != null && block.Text != text) block.Text = text;
         }
 
         static string Format(TimeSpan t)
@@ -168,12 +426,13 @@ namespace FragTunes
         {
             if (ratio <= 0.001) return Geometry.Empty;
             double angle = Math.Min(ratio, 0.9999) * 2 * Math.PI;
-            var figure = new PathFigure { StartPoint = new Point(center, center - radius) };
-            figure.Segments.Add(new ArcSegment(
-                new Point(center + radius * Math.Sin(angle), center - radius * Math.Cos(angle)),
-                new Size(radius, radius), 0, ratio > 0.5, SweepDirection.Clockwise, true));
-            var geometry = new PathGeometry();
-            geometry.Figures.Add(figure);
+            var geometry = new StreamGeometry();
+            using (var g = geometry.Open())
+            {
+                g.BeginFigure(new Point(center, center - radius), false, false);
+                g.ArcTo(new Point(center + radius * Math.Sin(angle), center - radius * Math.Cos(angle)),
+                    new Size(radius, radius), 0, ratio > 0.5, SweepDirection.Clockwise, true, false);
+            }
             geometry.Freeze();
             return geometry;
         }
@@ -183,65 +442,93 @@ namespace FragTunes
         public void Enter()
         {
             running = true;
-            UpdateMotion();
             if (!settings.Animations)
             {
                 BeginAnimation(OpacityProperty, null);
                 Opacity = 1;
-                return;
             }
-            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-            BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(260)));
-            double from = settings.Position.EndsWith("Right") ? 24 : -24;
-            slide.BeginAnimation(TranslateTransform.XProperty,
-                new DoubleAnimation(from, 0, TimeSpan.FromMilliseconds(380)) { EasingFunction = ease });
+            else
+            {
+                BeginAnimation(OpacityProperty, To(1, 320, Out));
+                var x = To(0, 620, Out);
+                x.From = settings.Position.EndsWith("Right") ? 34 : settings.Position.EndsWith("Left") ? -34 : 0;
+                slide.BeginAnimation(TranslateTransform.XProperty, x);
+                var grow = To(1, 620, Out);
+                grow.From = 0.95;
+                zoom.BeginAnimation(ScaleTransform.ScaleXProperty, grow);
+                zoom.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
+            }
+            if (track == null) return;
+            SyncProgress();
+            UpdateMarquee();
+            UpdateMotion();
         }
 
         public void Leave(Action done)
         {
             running = false;
-            if (!settings.Animations) { BeginAnimation(OpacityProperty, null); Opacity = 0; UpdateMotion(); done(); return; }
-            var fade = new DoubleAnimation(0, TimeSpan.FromMilliseconds(200));
-            fade.Completed += delegate { if (!running) { UpdateMotion(); done(); } };
+            Action finish = delegate
+            {
+                if (running) return;
+                settle = 0;
+                progressKey = null;
+                UpdateMotion();
+                UpdateMarquee();
+                done();
+            };
+            if (!settings.Animations) { BeginAnimation(OpacityProperty, null); Opacity = 0; finish(); return; }
+            var fade = To(0, 240, In);
+            fade.Completed += delegate { finish(); };
             BeginAnimation(OpacityProperty, fade);
+            slide.BeginAnimation(TranslateTransform.XProperty,
+                To(settings.Position.EndsWith("Right") ? 18 : settings.Position.EndsWith("Left") ? -18 : 0, 240, In));
         }
 
-        /// <summary>Loops only run while something is on screen, so a hidden overlay costs nothing.</summary>
+        /// <summary>Frames only run while something moves, so a hidden or paused overlay costs nothing.</summary>
         void UpdateMotion()
         {
-            if (root == null || settings == null) return;
-            bool moving = running && settings.Animations && track != null && track.Playing;
+            // "Animations" is about transitions. The bars and the record have their own switches.
+            bool needed = running && track != null && (settings.ShowBars || Spins);
+            if (needed && !frames.IsEnabled) { lastSpin = lastBars = clock.Elapsed.TotalSeconds; quiet = 0; frames.Start(); }
+            else if (!needed) frames.Stop();
+        }
 
-            var disc = Part<UIElement>("Disc");
-            if (disc != null)
-            {
-                var rotate = disc.RenderTransform as RotateTransform;
-                if (rotate == null || rotate.IsFrozen) disc.RenderTransform = rotate = new RotateTransform();
-                rotate.BeginAnimation(RotateTransform.AngleProperty, moving
-                    ? new DoubleAnimation(0, 360, TimeSpan.FromSeconds(9)) { RepeatBehavior = RepeatBehavior.Forever } : null);
-            }
+        bool Spins { get { return hasDisc && settings.Motion != "Light"; } }
 
-            var bars = Part<Panel>("Bars");
-            if (bars != null)
+        void Frame()
+        {
+            // The record and the bars sit at opposite ends. Moving both in one frame would repaint
+            // everything in between, so they take turns.
+            bool both = Spins && settings.ShowBars;
+            spinTurn = !spinTurn;
+            double now = clock.Elapsed.TotalSeconds;
+            bool busy = track.Playing;
+            if (Spins && (!both || spinTurn)) { busy |= Spin(Math.Min(0.1, now - lastSpin)); lastSpin = now; }
+            if (settings.ShowBars && (!both || !spinTurn)) { busy |= MoveBars(now, Math.Min(0.1, now - lastBars)); lastBars = now; }
+            quiet = busy ? 0 : quiet + 1;
+            if (quiet > 2) frames.Stop();
+        }
+
+        /// <summary>The record spins up and slows down like a real turntable.</summary>
+        bool Spin(double dt)
+        {
+            spinSpeed += ((track.Playing ? 44 : 0) - spinSpeed) * (1 - Math.Exp(-dt * 2.6));
+            if (spinSpeed < 0.4) return false;
+            spin.Angle = (spin.Angle + spinSpeed * dt) % 360;
+            return true;
+        }
+
+        /// <summary>A few bars go from bass to treble. Many bars form a wave with the bass in the middle.</summary>
+        bool MoveBars(double now, double dt)
+        {
+            if (levels.Length != bars.Length) levels = new double[bars.Length];
+            bool moved = Music.Move(levels, bars.Length > 8, track.Playing, now, dt);
+            for (int i = 0; i < bars.Length; i++)
             {
-                double[] rest = { 0.45, 0.9, 0.6, 0.3 };
-                int[] speed = { 420, 560, 370, 490 };
-                for (int i = 0; i < bars.Children.Count; i++)
-                {
-                    var scale = new ScaleTransform(1, track != null && track.Playing ? rest[i % 4] : 0.18);
-                    bars.Children[i].RenderTransformOrigin = new Point(0.5, 1);
-                    bars.Children[i].RenderTransform = scale;
-                    if (moving && settings.ShowBars)
-                        scale.BeginAnimation(ScaleTransform.ScaleYProperty,
-                            new DoubleAnimation(0.2, 1, TimeSpan.FromMilliseconds(speed[i % 4]))
-                            {
-                                AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever,
-                                BeginTime = TimeSpan.FromMilliseconds(-150 * i),
-                                EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
-                            });
-                }
+                double target = 0.1 + 0.9 * levels[i];
+                if (Math.Abs(target - bars[i].ScaleY) > 0.01) bars[i].ScaleY = target;
             }
-            UpdateMarquee();
+            return moved;
         }
 
         /// <summary>Long titles fade out at the edge and scroll back and forth.</summary>
@@ -249,25 +536,28 @@ namespace FragTunes
         {
             var title = Part<TextBlock>("Title");
             var box = Part<FrameworkElement>("TitleBox");
-            if (title == null || box == null || box.ActualWidth <= 0) return;
+            if (box.ActualWidth <= 0) return;
             title.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
             double extra = title.DesiredSize.Width - box.ActualWidth;
+            string key = title.Text + "|" + extra + "|" + Animated + settings.Motion;
+            if (key == marqueeKey) return;
+            marqueeKey = key;
+
             var shift = new TranslateTransform();
             title.RenderTransform = shift;
             if (extra <= 1) { box.OpacityMask = null; return; }
-
             box.OpacityMask = new LinearGradientBrush(Colors.Black, Colors.Transparent,
                 new Point(box.ActualWidth - 22, 0), new Point(box.ActualWidth, 0)) { MappingMode = BrushMappingMode.Absolute };
-            if (!running || !settings.Animations) return;
+            if (!Animated || settings.Motion == "Light") return;
+
             extra += 22;
-            double travel = extra / 32;
+            double travel = Math.Max(1.2, extra / 34), t = 2.5;
             var move = new DoubleAnimationUsingKeyFrames { RepeatBehavior = RepeatBehavior.Forever };
-            double t = 2.5;
             move.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(t))));
-            move.KeyFrames.Add(new LinearDoubleKeyFrame(-extra, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(t += travel))));
+            move.KeyFrames.Add(new EasingDoubleKeyFrame(-extra, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(t += travel)), InOut));
             move.KeyFrames.Add(new LinearDoubleKeyFrame(-extra, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(t += 2))));
-            move.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(t += 0.5))));
-            shift.BeginAnimation(TranslateTransform.XProperty, move);
+            move.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(t += travel)), InOut));
+            shift.BeginAnimation(TranslateTransform.XProperty, Smooth(move));
         }
     }
 }

@@ -11,7 +11,7 @@ namespace FragTunes
 {
     public class Track
     {
-        public string Title, Artist;
+        public string Title, Artist, AppId;
         public Artwork Art;
         public bool Playing;
         public TimeSpan Position, Length;
@@ -67,6 +67,7 @@ namespace FragTunes
         static readonly string[] Browsers = { "chrome", "msedge", "firefox", "brave", "opera", "vivaldi", "308046B0AF4A39CB" };
 
         GlobalSystemMediaTransportControlsSessionManager manager;
+        GlobalSystemMediaTransportControlsSession active;
         string artKey;
         int artTries;
         byte[] artBytes;
@@ -82,6 +83,7 @@ namespace FragTunes
             sessions.AddRange(manager.GetSessions());
 
             Track paused = null;
+            GlobalSystemMediaTransportControlsSession pausedSession = null;
             foreach (var session in sessions)
             {
                 if (ignoreBrowsers && IsBrowser(session.SourceAppUserModelId)) continue;
@@ -93,10 +95,24 @@ namespace FragTunes
 
                 var track = await ReadTrack(session, playing);
                 if (track == null) continue;
-                if (playing) return track;
+                if (playing) { active = session; return track; }
                 paused = track;
+                pausedSession = session;
             }
+            active = pausedSession;
             return paused;
+        }
+
+        public enum Command { Previous, PlayPause, Next }
+
+        /// <summary>Sends a media key style command to the player that is being shown.</summary>
+        public async Task Send(Command command)
+        {
+            var session = active;
+            if (session == null) return;
+            if (command == Command.Previous) await session.TrySkipPreviousAsync().ToTask();
+            else if (command == Command.Next) await session.TrySkipNextAsync().ToTask();
+            else await session.TryTogglePlayPauseAsync().ToTask();
         }
 
         static bool IsBrowser(string id)
@@ -109,7 +125,7 @@ namespace FragTunes
             var media = await session.TryGetMediaPropertiesAsync().ToTask();
             if (media == null || string.IsNullOrEmpty(media.Title)) return null;
 
-            var track = new Track { Title = media.Title, Artist = media.Artist ?? "", Playing = playing, Stamp = DateTime.UtcNow };
+            var track = new Track { Title = media.Title, Artist = media.Artist ?? "", AppId = session.SourceAppUserModelId, Playing = playing, Stamp = DateTime.UtcNow };
             var time = session.GetTimelineProperties();
             if (time != null)
             {

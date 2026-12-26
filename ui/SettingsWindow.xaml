@@ -1,273 +1,184 @@
-<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TextElement.FontFamily="Segoe UI" TextElement.FontSize="13" TextElement.Foreground="#E8E9EC" Background="#121418">
-  <Grid.Resources>
-    <SolidColorBrush x:Key="Key" Color="#F0A63C"/>
-    <SolidColorBrush x:Key="Muted" Color="#9AA0AB"/>
-    <SolidColorBrush x:Key="Field" Color="#22262E"/>
-    <SolidColorBrush x:Key="Line" Color="#343A45"/>
-
-    <Style x:Key="Head" TargetType="TextBlock">
-      <Setter Property="FontSize" Value="16"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,30,0,12"/>
-    </Style>
-    <Style x:Key="Label" TargetType="TextBlock"><Setter Property="VerticalAlignment" Value="Center"/></Style>
-    <Style x:Key="Hint" TargetType="TextBlock">
-      <Setter Property="Foreground" Value="{StaticResource Muted}"/><Setter Property="FontSize" Value="12"/><Setter Property="TextWrapping" Value="Wrap"/>
-    </Style>
-
-    <Style x:Key="Focus">
-      <Setter Property="Control.Template"><Setter.Value><ControlTemplate>
-        <Rectangle Margin="-3" Stroke="#F0A63C" StrokeThickness="1.5" RadiusX="7" RadiusY="7"/>
-      </ControlTemplate></Setter.Value></Setter>
-    </Style>
-
-    <!-- switches -->
-    <Style TargetType="CheckBox">
-      <Setter Property="Foreground" Value="#E8E9EC"/><Setter Property="Margin" Value="0,0,0,2"/><Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
-      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
-        <DockPanel Background="Transparent" MinHeight="34">
-          <Border x:Name="Rail" DockPanel.Dock="Right" Width="38" Height="22" CornerRadius="11" Background="#3A404C" VerticalAlignment="Center" Margin="16,0,0,0">
-            <Ellipse x:Name="Knob" Width="16" Height="16" Fill="#C9CDD5" HorizontalAlignment="Left" Margin="3,0,3,0"/>
-          </Border>
-          <ContentPresenter VerticalAlignment="Center"/>
-        </DockPanel>
-        <ControlTemplate.Triggers>
-          <Trigger Property="IsChecked" Value="True">
-            <Setter TargetName="Rail" Property="Background" Value="#F0A63C"/><Setter TargetName="Knob" Property="Fill" Value="#15120C"/>
-            <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
-          </Trigger>
-        </ControlTemplate.Triggers>
-      </ControlTemplate></Setter.Value></Setter>
-    </Style>
-
-    <!-- sliders -->
-    <Style x:Key="Side" TargetType="RepeatButton">
-      <Setter Property="Focusable" Value="False"/><Setter Property="IsTabStop" Value="False"/>
-      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RepeatButton">
-        <Grid Background="Transparent"><Rectangle Height="4" RadiusX="2" RadiusY="2" Fill="{TemplateBinding Background}"/></Grid>
-      </ControlTemplate></Setter.Value></Setter>
-    </Style>
-    <Style TargetType="Slider">
-      <Setter Property="IsMoveToPointEnabled" Value="True"/><Setter Property="Height" Value="24"/><Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
-      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Slider">
-        <Track x:Name="PART_Track">
-          <Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource Side}" Background="#F0A63C" Command="Slider.DecreaseLarge"/></Track.DecreaseRepeatButton>
-          <Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource Side}" Background="#3A404C" Command="Slider.IncreaseLarge"/></Track.IncreaseRepeatButton>
-          <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Ellipse Width="16" Height="16" Fill="#F4F4F2"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
-        </Track>
-      </ControlTemplate></Setter.Value></Setter>
-    </Style>
-
-    <!-- pick-one lists -->
-    <Style x:Key="Choices" TargetType="ListBox">
-      <Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Foreground" Value="#E8E9EC"/>
-      <Setter Property="SelectedValuePath" Value="Tag"/><Setter Property="Padding" Value="0"/>
-      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBox"><ItemsPresenter/></ControlTemplate></Setter.Value></Setter>
-    </Style>
-    <Style x:Key="Tile" TargetType="ListBoxItem">
-      <Setter Property="Cursor" Value="Hand"/><Setter Property="Margin" Value="0,0,8,0"/><Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
-      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
-        <Border x:Name="B" Background="{StaticResource Field}" BorderBrush="Transparent" BorderThickness="1.5" CornerRadius="6" Padding="12,9">
-          <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-        </Border>
-        <ControlTemplate.Triggers>
-          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="#2B303A"/></Trigger>
-          <Trigger Property="IsSelected" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#F0A63C"/><Setter TargetName="B" Property="Background" Value="#2E2A22"/></Trigger>
-        </ControlTemplate.Triggers>
-      </ControlTemplate></Setter.Value></Setter>
-    </Style>
-    <Style x:Key="Spot" TargetType="ListBoxItem">
-      <Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
-      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
-        <Grid Background="Transparent" ToolTip="{TemplateBinding ToolTip}">
-          <Border x:Name="B" Width="46" Height="14" CornerRadius="3" Background="#3A404C" Margin="8" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
-        </Grid>
-        <ControlTemplate.Triggers>
-          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="#59606E"/></Trigger>
-          <Trigger Property="IsSelected" Value="True"><Setter TargetName="B" Property="Background" Value="#F0A63C"/></Trigger>
-        </ControlTemplate.Triggers>
-      </ControlTemplate></Setter.Value></Setter>
-    </Style>
-    <Style x:Key="Swatch" TargetType="ListBoxItem">
-      <Setter Property="Cursor" Value="Hand"/><Setter Property="Margin" Value="0,0,8,0"/><Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
-      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
-        <Border x:Name="B" BorderThickness="2" BorderBrush="Transparent" CornerRadius="17" Padding="3" Height="34" MinWidth="34">
-          <Border Background="{TemplateBinding Background}" CornerRadius="12"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-        </Border>
-        <ControlTemplate.Triggers><Trigger Property="IsSelected" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#F4F4F2"/></Trigger></ControlTemplate.Triggers>
-      </ControlTemplate></Setter.Value></Setter>
-    </Style>
-
-    <!-- text, combo, button, scrollbar -->
-    <Style TargetType="TextBox">
-      <Setter Property="Foreground" Value="#E8E9EC"/><Setter Property="CaretBrush" Value="#E8E9EC"/>
-      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox">
-        <Border Background="{StaticResource Field}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="6" Padding="8,0"><ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/></Border>
-      </ControlTemplate></Setter.Value></Setter>
-    </Style>
-    <Style TargetType="ComboBoxItem">
-      <Setter Property="Foreground" Value="#E8E9EC"/>
-      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBoxItem">
-        <Border x:Name="B" Padding="10,6" Background="Transparent"><ContentPresenter/></Border>
-        <ControlTemplate.Triggers>
-          <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="B" Property="Background" Value="#343A45"/></Trigger>
-          <Trigger Property="IsSelected" Value="True"><Setter Property="Foreground" Value="#F0A63C"/></Trigger>
-        </ControlTemplate.Triggers>
-      </ControlTemplate></Setter.Value></Setter>
-    </Style>
-    <Style TargetType="ComboBox">
-      <Setter Property="Foreground" Value="#E8E9EC"/><Setter Property="Height" Value="34"/><Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
-      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBox">
-        <Grid>
-          <ToggleButton Focusable="False" ClickMode="Press" IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
-            <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
-              <Border Background="{StaticResource Field}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="6">
-                <Path Data="M0,0 L4,4 8,0" Stroke="#9AA0AB" StrokeThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"/>
-              </Border>
-            </ControlTemplate></ToggleButton.Template>
-          </ToggleButton>
-          <ContentPresenter Content="{TemplateBinding SelectionBoxItem}" Margin="10,0,30,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
-          <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Focusable="False" Placement="Bottom">
-            <Border Background="#1C2027" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="6" Margin="0,4,0,0" MinWidth="{TemplateBinding ActualWidth}" MaxHeight="320">
-              <ScrollViewer CanContentScroll="True"><ItemsPresenter/></ScrollViewer>
-            </Border>
-          </Popup>
-        </Grid>
-      </ControlTemplate></Setter.Value></Setter>
-      <Setter Property="ItemsPanel"><Setter.Value><ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate></Setter.Value></Setter>
-    </Style>
-    <Style TargetType="Button">
-      <Setter Property="Foreground" Value="#E8E9EC"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
-      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
-        <Border x:Name="B" Background="{StaticResource Field}" CornerRadius="6" Padding="14,8"><ContentPresenter HorizontalAlignment="Center"/></Border>
-        <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="#2B303A"/></Trigger></ControlTemplate.Triggers>
-      </ControlTemplate></Setter.Value></Setter>
-    </Style>
-    <Style TargetType="ScrollBar">
-      <Setter Property="Width" Value="10"/>
-      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
-        <Track x:Name="PART_Track" IsDirectionReversed="True">
-          <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="#3A404C" CornerRadius="3" Margin="2,2,2,2"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
-        </Track>
-      </ControlTemplate></Setter.Value></Setter>
-    </Style>
-  </Grid.Resources>
-
-  <Grid.ColumnDefinitions><ColumnDefinition Width="460"/><ColumnDefinition/></Grid.ColumnDefinitions>
-
-  <!-- left: what it looks like and where it goes -->
-  <DockPanel Background="#0D0F12">
-    <StackPanel Margin="24,24,24,20">
-      <Border CornerRadius="10" Height="190"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0.25,1">
-  <GradientStop Color="#8FA3AE" Offset="0"/>
-  <GradientStop Color="#C2AF8A" Offset="0.45"/>
-  <GradientStop Color="#7A6448" Offset="0.75"/>
-  <GradientStop Color="#4A3D2E" Offset="1"/>
-</LinearGradientBrush></Border.Background>
-        <Border x:Name="PreviewHost" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-      </Border>
-
-      <TextBlock Style="{StaticResource Head}" Text="Position"/>
-      <Border Height="152" BorderBrush="{StaticResource Line}" BorderThickness="1.5" CornerRadius="8" Padding="4">
-        <ListBox Style="{StaticResource Choices}" ItemContainerStyle="{StaticResource Spot}" SelectedValue="{Binding Position}">
-          <ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="3" Columns="3"/></ItemsPanelTemplate></ListBox.ItemsPanel>
-          <ListBoxItem Tag="TopLeft" ToolTip="Top left" HorizontalContentAlignment="Left" VerticalContentAlignment="Top"/>
-          <ListBoxItem Tag="TopCenter" ToolTip="Top center" HorizontalContentAlignment="Center" VerticalContentAlignment="Top"/>
-          <ListBoxItem Tag="TopRight" ToolTip="Top right" HorizontalContentAlignment="Right" VerticalContentAlignment="Top"/>
-          <ListBoxItem Tag="MiddleLeft" ToolTip="Middle left" HorizontalContentAlignment="Left" VerticalContentAlignment="Center"/>
-          <ListBoxItem Tag="MiddleCenter" ToolTip="Center" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
-          <ListBoxItem Tag="MiddleRight" ToolTip="Middle right" HorizontalContentAlignment="Right" VerticalContentAlignment="Center"/>
-          <ListBoxItem Tag="BottomLeft" ToolTip="Bottom left" HorizontalContentAlignment="Left" VerticalContentAlignment="Bottom"/>
-          <ListBoxItem Tag="BottomCenter" ToolTip="Bottom center" HorizontalContentAlignment="Center" VerticalContentAlignment="Bottom"/>
-          <ListBoxItem Tag="BottomRight" ToolTip="Bottom right" HorizontalContentAlignment="Right" VerticalContentAlignment="Bottom"/>
-        </ListBox>
-      </Border>
-      <Grid Margin="0,16,0,0">
-        <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition/><ColumnDefinition Width="48"/></Grid.ColumnDefinitions>
-        <Grid.RowDefinitions><RowDefinition Height="34"/><RowDefinition Height="34"/></Grid.RowDefinitions>
-        <TextBlock Style="{StaticResource Label}" Text="Distance from side"/>
-        <Slider Grid.Column="1" Minimum="0" Maximum="600" Value="{Binding OffsetX}"/>
-        <TextBlock Grid.Column="2" Style="{StaticResource Label}" TextAlignment="Right" Text="{Binding OffsetX, StringFormat=0}"/>
-        <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Distance from edge"/>
-        <Slider Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="600" Value="{Binding OffsetY}"/>
-        <TextBlock Grid.Row="1" Grid.Column="2" Style="{StaticResource Label}" TextAlignment="Right" Text="{Binding OffsetY, StringFormat=0}"/>
-      </Grid>
-      <TextBlock Style="{StaticResource Hint}" Margin="0,10,0,0" Text="While this window is open, the overlay also stays on your screen so you can place it. Run CS2 in Fullscreen Windowed to see it in game."/>
-    </StackPanel>
-  </DockPanel>
-
-  <!-- right: everything else -->
-  <ScrollViewer x:Name="Scroll" Grid.Column="1" VerticalScrollBarVisibility="Auto">
-    <StackPanel Margin="28,24,24,28">
-      <TextBlock Style="{StaticResource Head}" Margin="0,0,0,12" Text="Style"/>
-      <ListBox Style="{StaticResource Choices}" Margin="0,0,-8,0" ItemContainerStyle="{StaticResource Tile}" SelectedValue="{Binding Style}">
-        <ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ListBox.ItemsPanel>
-        <ListBoxItem Tag="Cover">Cover</ListBoxItem><ListBoxItem Tag="Vinyl">Vinyl</ListBoxItem><ListBoxItem Tag="Minimal">Minimal</ListBoxItem><ListBoxItem Tag="Ticker">Ticker</ListBoxItem>
-      </ListBox>
-
-      <TextBlock Style="{StaticResource Head}" Text="Color"/>
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TextElement.FontFamily="Segoe UI Variable Text, Segoe UI" TextElement.FontSize="13.5" TextElement.Foreground="#F1F1EF" Background="#121317" UseLayoutRounding="True">
+  <Grid x:Name="Ambient"><Rectangle x:Name="AmbientArt" Opacity="0.5"/><Rectangle Fill="#A0121317"/></Grid>
+  <Rectangle x:Name="HeroArt" Height="300" VerticalAlignment="Top" Opacity="0.6"><Rectangle.OpacityMask><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FF000000" Offset="0"/><GradientStop Color="#A0000000" Offset="0.45"/><GradientStop Color="#00000000" Offset="1"/></LinearGradientBrush></Rectangle.OpacityMask></Rectangle>
+  <Grid>
+    <Grid.ColumnDefinitions><ColumnDefinition Width="196"/><ColumnDefinition/></Grid.ColumnDefinitions>
+    <Border Background="#4A000000">
       <DockPanel>
-        <TextBox DockPanel.Dock="Right" Width="86" Height="34" ToolTip="Any color, like #FF5A5F" Text="{Binding Accent, UpdateSourceTrigger=PropertyChanged, Delay=300}"/>
-        <ListBox Style="{StaticResource Choices}" ItemContainerStyle="{StaticResource Swatch}" SelectedValue="{Binding Accent}">
-          <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ListBox.ItemsPanel>
-          <ListBoxItem Tag="auto" Background="#22262E" ToolTip="Match the album art"><TextBlock Text="Match art" Margin="10,0"/></ListBoxItem>
-          <ListBoxItem Tag="#F0A63C" Background="#F0A63C" ToolTip="Amber"/><ListBoxItem Tag="#5CC8FF" Background="#5CC8FF" ToolTip="Blue"/>
-          <ListBoxItem Tag="#6EE07A" Background="#6EE07A" ToolTip="Green"/><ListBoxItem Tag="#FF5F6D" Background="#FF5F6D" ToolTip="Red"/>
-          <ListBoxItem Tag="#F4F4F2" Background="#F4F4F2" ToolTip="White"/>
-        </ListBox>
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="22,24,0,26"><Image Source="{StaticResource Logo}" Width="30" Height="30"/><TextBlock Text="FragTunes" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,0,1"/></StackPanel>
+        <DockPanel DockPanel.Dock="Bottom" Margin="24,0,20,18"><TextBlock x:Name="SavedNote" DockPanel.Dock="Right" Style="{StaticResource Hint}" Foreground="{DynamicResource Tint}" Opacity="0" Text="Saved"/><TextBlock x:Name="Version" Style="{StaticResource Hint}"/></DockPanel>
+        <Grid VerticalAlignment="Top" Margin="12,0">
+          <Border x:Name="NavMark" Height="42" CornerRadius="9" Background="{DynamicResource Tint}" VerticalAlignment="Top"/>
+          <ListBox x:Name="Tabs" Style="{StaticResource Choices}" ItemContainerStyle="{StaticResource Nav}" SelectedIndex="0">
+<ListBoxItem Tag="PageStyle"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8D6;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Width="30" VerticalAlignment="Center"/><TextBlock Text="Style"/></StackPanel></ListBoxItem>
+<ListBoxItem Tag="PageColor"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE790;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Width="30" VerticalAlignment="Center"/><TextBlock Text="Color"/></StackPanel></ListBoxItem>
+<ListBoxItem Tag="PageLayout"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7C2;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Width="30" VerticalAlignment="Center"/><TextBlock Text="Position"/></StackPanel></ListBoxItem>
+<ListBoxItem Tag="PageCrosshair"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE1D2;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Width="30" VerticalAlignment="Center"/><TextBlock Text="Crosshair"/></StackPanel></ListBoxItem>
+<ListBoxItem Tag="PageBehavior"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE713;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Width="30" VerticalAlignment="Center"/><TextBlock Text="Behavior"/></StackPanel></ListBoxItem>
+          </ListBox>
+        </Grid>
       </DockPanel>
+    </Border>
 
-      <TextBlock Style="{StaticResource Head}" Text="Background"/>
-      <ListBox Style="{StaticResource Choices}" Margin="0,0,-8,0" ItemContainerStyle="{StaticResource Tile}" SelectedValue="{Binding Background}">
-        <ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ListBox.ItemsPanel>
-        <ListBoxItem Tag="Artwork">Album colors</ListBoxItem><ListBoxItem Tag="Dark">Dark</ListBoxItem><ListBoxItem Tag="None">None</ListBoxItem>
-      </ListBox>
-
-      <TextBlock Style="{StaticResource Head}" Text="Size and type"/>
-      <Grid>
-        <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition/><ColumnDefinition Width="48"/></Grid.ColumnDefinitions>
-        <Grid.RowDefinitions><RowDefinition Height="34"/><RowDefinition Height="34"/><RowDefinition Height="34"/><RowDefinition Height="34"/><RowDefinition Height="44"/></Grid.RowDefinitions>
-        <TextBlock Style="{StaticResource Label}" Text="Size"/>
-        <Slider Grid.Column="1" Minimum="0.6" Maximum="2" SmallChange="0.05" LargeChange="0.1" Value="{Binding Scale}"/>
-        <TextBlock Grid.Column="2" Style="{StaticResource Label}" TextAlignment="Right" Text="{Binding Scale, StringFormat=P0}"/>
-        <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Opacity"/>
-        <Slider Grid.Row="1" Grid.Column="1" Minimum="0.2" Maximum="1" SmallChange="0.05" LargeChange="0.1" Value="{Binding Opacity}"/>
-        <TextBlock Grid.Row="1" Grid.Column="2" Style="{StaticResource Label}" TextAlignment="Right" Text="{Binding Opacity, StringFormat=P0}"/>
-        <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="Background strength"/>
-        <Slider Grid.Row="2" Grid.Column="1" Minimum="0.2" Maximum="1" SmallChange="0.05" LargeChange="0.1" Value="{Binding BackgroundStrength}"/>
-        <TextBlock Grid.Row="2" Grid.Column="2" Style="{StaticResource Label}" TextAlignment="Right" Text="{Binding BackgroundStrength, StringFormat=P0}"/>
-        <TextBlock Grid.Row="3" Style="{StaticResource Label}" Text="Rounded corners"/>
-        <Slider Grid.Row="3" Grid.Column="1" Minimum="0" Maximum="40" Value="{Binding Corners}"/>
-        <TextBlock Grid.Row="3" Grid.Column="2" Style="{StaticResource Label}" TextAlignment="Right" Text="{Binding Corners, StringFormat=0}"/>
-        <TextBlock Grid.Row="4" Style="{StaticResource Label}" Text="Font"/>
-        <ComboBox x:Name="Fonts" Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" SelectedItem="{Binding Font}"/>
+    <Grid Grid.Column="1">
+      <Grid.RowDefinitions><RowDefinition Height="38"/><RowDefinition Height="126"/><RowDefinition/></Grid.RowDefinitions>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,8,0">
+        <Button x:Name="Minimize" Style="{StaticResource Icon}" FontSize="10" ToolTip="Minimize" AutomationProperties.Name="Minimize">&#xE921;</Button>
+        <Button x:Name="CloseWindow" Style="{StaticResource Icon}" FontSize="10" ToolTip="Close (keeps running in the tray)" AutomationProperties.Name="Close">&#xE8BB;</Button>
+      </StackPanel>
+      <Grid Grid.Row="1" Margin="28,0">
+        <Grid.RowDefinitions><RowDefinition Height="84"/><RowDefinition/></Grid.RowDefinitions>
+        <DockPanel>
+          <Grid Width="84" Height="84" Margin="0,0,20,0">
+            <Rectangle Fill="#22FFFFFF" RadiusX="12" RadiusY="12"/><TextBlock Text="&#x266A;" FontFamily="Segoe UI Symbol" FontSize="32" Foreground="{DynamicResource Tint}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <Rectangle x:Name="SongCover" RadiusX="12" RadiusY="12"/>
+          </Grid>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="20,0,0,0">
+            <Button x:Name="Previous" Style="{StaticResource Icon}" FontSize="17" Width="44" Height="44" ToolTip="Previous" AutomationProperties.Name="Previous">&#xE892;</Button>
+            <Button x:Name="PlayPause" Style="{StaticResource Play}" FontSize="20" Width="54" Height="54" Margin="8,0" AutomationProperties.Name="Play or pause">&#xE768;</Button>
+            <Button x:Name="Next" Style="{StaticResource Icon}" FontSize="17" Width="44" Height="44" ToolTip="Next" AutomationProperties.Name="Next">&#xE893;</Button>
+          </StackPanel>
+          <StackPanel x:Name="SongText" VerticalAlignment="Center">
+            <TextBlock x:Name="SongTitle" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="29" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+            <TextBlock x:Name="SongArtist" FontSize="15" Foreground="#D8FFFFFF" TextTrimming="CharacterEllipsis"/>
+          </StackPanel>
+        </DockPanel>
+        <Border x:Name="Live" Grid.Row="1" Height="32" VerticalAlignment="Bottom"/>
       </Grid>
 
-      <TextBlock Style="{StaticResource Head}" Text="Show"/>
-      <CheckBox IsChecked="{Binding ShowCover}">Album art</CheckBox>
-      <CheckBox IsChecked="{Binding ShowProgress}">Progress</CheckBox>
-      <CheckBox IsChecked="{Binding ShowTime}">Time</CheckBox>
-      <CheckBox IsChecked="{Binding ShowBars}">Moving bars</CheckBox>
-      <CheckBox IsChecked="{Binding Animations}">Animations</CheckBox>
+      <ScrollViewer x:Name="Scroll" Grid.Row="2" VerticalScrollBarVisibility="Auto" Focusable="False">
+        <Grid Margin="28,20,28,14">
+          <StackPanel x:Name="PageStyle">
+            <ListBox Style="{StaticResource Choices}" Margin="0,0,-10,0" ItemContainerStyle="{StaticResource Card}" SelectedValue="{Binding Style}">
+              <ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="2"/></ItemsPanelTemplate></ListBox.ItemsPanel>
+<ListBoxItem Tag="Cover" Margin="0,0,10,10"><StackPanel><Border x:Name="ThumbCover" Width="196" Height="54"/><TextBlock Text="Cover" HorizontalAlignment="Center" Margin="0,6,0,0"/></StackPanel></ListBoxItem>
+<ListBoxItem Tag="Wave" Margin="0,0,10,10"><StackPanel><Border x:Name="ThumbWave" Width="196" Height="54"/><TextBlock Text="Wave" HorizontalAlignment="Center" Margin="0,6,0,0"/></StackPanel></ListBoxItem>
+<ListBoxItem Tag="Vinyl" Margin="0,0,10,10"><StackPanel><Border x:Name="ThumbVinyl" Width="196" Height="54"/><TextBlock Text="Vinyl" HorizontalAlignment="Center" Margin="0,6,0,0"/></StackPanel></ListBoxItem>
+<ListBoxItem Tag="Minimal" Margin="0,0,10,10"><StackPanel><Border x:Name="ThumbMinimal" Width="196" Height="54"/><TextBlock Text="Minimal" HorizontalAlignment="Center" Margin="0,6,0,0"/></StackPanel></ListBoxItem>
+<ListBoxItem Tag="Ticker" Margin="0,0,10,10"><StackPanel><Border x:Name="ThumbTicker" Width="196" Height="54"/><TextBlock Text="Ticker" HorizontalAlignment="Center" Margin="0,6,0,0"/></StackPanel></ListBoxItem>
+<ListBoxItem Tag="Poster" Margin="0,0,10,10"><StackPanel><Border x:Name="ThumbPoster" Width="196" Height="54"/><TextBlock Text="Poster" HorizontalAlignment="Center" Margin="0,6,0,0"/></StackPanel></ListBoxItem>
+            </ListBox>
+            <Grid Margin="0,8,0,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="44"/><ColumnDefinition/></Grid.ColumnDefinitions>
+              <StackPanel><CheckBox  IsChecked="{Binding ShowCover}">Album art</CheckBox><CheckBox  IsChecked="{Binding ShowProgress}">Progress</CheckBox><CheckBox  IsChecked="{Binding ShowTime}">Time</CheckBox></StackPanel>
+              <StackPanel Grid.Column="2"><CheckBox  IsChecked="{Binding ShowBars}">Sound bars</CheckBox><CheckBox  IsChecked="{Binding Animations}">Slide and fade effects</CheckBox>
+                <DockPanel Height="38"><TextBlock Style="{StaticResource Label}" Text="Font"/><ComboBox x:Name="Fonts" Width="220" HorizontalAlignment="Right" SelectedItem="{Binding Font}" AutomationProperties.Name="Font"/></DockPanel>
+              </StackPanel>
+            </Grid>
+          </StackPanel>
 
-      <TextBlock Style="{StaticResource Head}" Text="Behavior"/>
-      <CheckBox IsChecked="{Binding OnlyInGame}">Only show while CS2 is active</CheckBox>
-      <CheckBox IsChecked="{Binding HideWhenPaused}">Hide when music is paused</CheckBox>
-      <CheckBox IsChecked="{Binding IgnoreBrowsers}">Ignore music and videos in browsers</CheckBox>
-      <CheckBox x:Name="Startup">Start with Windows</CheckBox>
-      <Grid Margin="0,4,0,0">
-        <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition/><ColumnDefinition Width="48"/></Grid.ColumnDefinitions>
-        <TextBlock Style="{StaticResource Label}" Text="Hide after"/>
-        <Slider Grid.Column="1" Minimum="0" Maximum="30" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding ShowSeconds}"/>
-        <TextBlock Grid.Column="2" TextAlignment="Right">
-          <TextBlock.Style><Style TargetType="TextBlock">
-            <Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Text" Value="{Binding ShowSeconds, StringFormat={}{0:0} s}"/>
-            <Style.Triggers><DataTrigger Binding="{Binding ShowSeconds}" Value="0"><Setter Property="Text" Value="Never"/></DataTrigger></Style.Triggers>
-          </Style></TextBlock.Style>
-        </TextBlock>
-      </Grid>
-      <TextBlock Style="{StaticResource Hint}" Text="Set this to make the overlay pop up only when the song changes."/>
-      <Button x:Name="Reset" HorizontalAlignment="Left" Margin="0,28,0,0">Reset to defaults</Button>
-    </StackPanel>
-  </ScrollViewer>
+          <StackPanel x:Name="PageColor" Visibility="Collapsed">
+            <TextBlock Style="{StaticResource Head}" Margin="0,0,0,12" Text="App theme"/>
+            <ListBox Style="{StaticResource Choices}" Margin="0,0,-10,0" ItemContainerStyle="{StaticResource Card}" SelectedValue="{Binding Theme}">
+              <ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="2"/></ItemsPanelTemplate></ListBox.ItemsPanel>
+<ListBoxItem Tag="Midnight" Margin="0,0,10,10"><StackPanel Orientation="Horizontal"><Border Width="30" Height="30" CornerRadius="15" BorderBrush="#30FFFFFF" BorderThickness="1"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#1D2C52" Offset="0"/><GradientStop Color="#0D111C" Offset="1"/></LinearGradientBrush></Border.Background><Ellipse Width="12" Height="12" Fill="#7FB2FF"/></Border><TextBlock Text="Midnight" VerticalAlignment="Center" Margin="10,0,0,0"/></StackPanel></ListBoxItem>
+<ListBoxItem Tag="Graphite" Margin="0,0,10,10"><StackPanel Orientation="Horizontal"><Border Width="30" Height="30" CornerRadius="15" BorderBrush="#30FFFFFF" BorderThickness="1"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#2C2E33" Offset="0"/><GradientStop Color="#121315" Offset="1"/></LinearGradientBrush></Border.Background><Ellipse Width="12" Height="12" Fill="#E8E9EB"/></Border><TextBlock Text="Graphite" VerticalAlignment="Center" Margin="10,0,0,0"/></StackPanel></ListBoxItem>
+<ListBoxItem Tag="Forest" Margin="0,0,10,10"><StackPanel Orientation="Horizontal"><Border Width="30" Height="30" CornerRadius="15" BorderBrush="#30FFFFFF" BorderThickness="1"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#17402F" Offset="0"/><GradientStop Color="#0C1411" Offset="1"/></LinearGradientBrush></Border.Background><Ellipse Width="12" Height="12" Fill="#63DBA0"/></Border><TextBlock Text="Forest" VerticalAlignment="Center" Margin="10,0,0,0"/></StackPanel></ListBoxItem>
+<ListBoxItem Tag="Crimson" Margin="0,0,10,10"><StackPanel Orientation="Horizontal"><Border Width="30" Height="30" CornerRadius="15" BorderBrush="#30FFFFFF" BorderThickness="1"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#4F1724" Offset="0"/><GradientStop Color="#170D10" Offset="1"/></LinearGradientBrush></Border.Background><Ellipse Width="12" Height="12" Fill="#FF7384"/></Border><TextBlock Text="Crimson" VerticalAlignment="Center" Margin="10,0,0,0"/></StackPanel></ListBoxItem>
+<ListBoxItem Tag="Violet" Margin="0,0,10,10"><StackPanel Orientation="Horizontal"><Border Width="30" Height="30" CornerRadius="15" BorderBrush="#30FFFFFF" BorderThickness="1"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#38246B" Offset="0"/><GradientStop Color="#120E1D" Offset="1"/></LinearGradientBrush></Border.Background><Ellipse Width="12" Height="12" Fill="#B9A0FF"/></Border><TextBlock Text="Violet" VerticalAlignment="Center" Margin="10,0,0,0"/></StackPanel></ListBoxItem>
+<ListBoxItem Tag="Ocean" Margin="0,0,10,10"><StackPanel Orientation="Horizontal"><Border Width="30" Height="30" CornerRadius="15" BorderBrush="#30FFFFFF" BorderThickness="1"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#0F4452" Offset="0"/><GradientStop Color="#09151A" Offset="1"/></LinearGradientBrush></Border.Background><Ellipse Width="12" Height="12" Fill="#55D8E6"/></Border><TextBlock Text="Ocean" VerticalAlignment="Center" Margin="10,0,0,0"/></StackPanel></ListBoxItem>
+<ListBoxItem Tag="Sunset" Margin="0,0,10,10"><StackPanel Orientation="Horizontal"><Border Width="30" Height="30" CornerRadius="15" BorderBrush="#30FFFFFF" BorderThickness="1"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#59283A" Offset="0"/><GradientStop Color="#190F12" Offset="1"/></LinearGradientBrush></Border.Background><Ellipse Width="12" Height="12" Fill="#FF9E6B"/></Border><TextBlock Text="Sunset" VerticalAlignment="Center" Margin="10,0,0,0"/></StackPanel></ListBoxItem>
+<ListBoxItem Tag="Album" Margin="0,0,10,10"><StackPanel Orientation="Horizontal"><Grid Width="30" Height="30"><Ellipse Fill="#30FFFFFF"/><TextBlock Text="&#x266A;" FontFamily="Segoe UI Symbol" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid><TextBlock Text="Match album" VerticalAlignment="Center" Margin="10,0,0,0"/></StackPanel></ListBoxItem>
+            </ListBox>
+            <TextBlock Style="{StaticResource Head}" Margin="0,14,0,12" Text="Overlay accent"/>
+            <DockPanel>
+              <TextBox DockPanel.Dock="Right" Width="104" ToolTip="Any color, like #FF5A5F" AutomationProperties.Name="Accent color code" Text="{Binding Accent, UpdateSourceTrigger=PropertyChanged, Delay=300}"/>
+              <ListBox Style="{StaticResource Choices}" ItemContainerStyle="{StaticResource Swatch}" SelectedValue="{Binding Accent}"><ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ListBox.ItemsPanel><ListBoxItem Tag="auto" Background="#26FFFFFF"><TextBlock Text="Match art" Margin="14,0"/></ListBoxItem><ListBoxItem Tag="#5CFF7A" Background="#5CFF7A" ToolTip="Green" AutomationProperties.Name="Green"/><ListBoxItem Tag="#4DF3FF" Background="#4DF3FF" ToolTip="Cyan" AutomationProperties.Name="Cyan"/><ListBoxItem Tag="#FFE45C" Background="#FFE45C" ToolTip="Yellow" AutomationProperties.Name="Yellow"/><ListBoxItem Tag="#F0A63C" Background="#F0A63C" ToolTip="Amber" AutomationProperties.Name="Amber"/><ListBoxItem Tag="#FF5F6D" Background="#FF5F6D" ToolTip="Red" AutomationProperties.Name="Red"/><ListBoxItem Tag="#FF8AF0" Background="#FF8AF0" ToolTip="Pink" AutomationProperties.Name="Pink"/><ListBoxItem Tag="#A78BFA" Background="#A78BFA" ToolTip="Violet" AutomationProperties.Name="Violet"/><ListBoxItem Tag="#FFFFFF" Background="#FFFFFF" ToolTip="White" AutomationProperties.Name="White"/></ListBox>
+            </DockPanel>
+            <TextBlock Style="{StaticResource Head}" Margin="0,20,0,12" Text="Overlay background"/>
+            <ListBox Style="{StaticResource Choices}" Margin="0,0,-10,0" ItemContainerStyle="{StaticResource Card}" SelectedValue="{Binding Background}"><ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ListBox.ItemsPanel><ListBoxItem Tag="Artwork">Album colors</ListBoxItem><ListBoxItem Tag="Dark">Dark</ListBoxItem><ListBoxItem Tag="None">None</ListBoxItem></ListBox>
+            <Grid Margin="0,18,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="138"/><ColumnDefinition/><ColumnDefinition Width="50"/></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition Height="38"/><RowDefinition Height="38"/></Grid.RowDefinitions>
+<TextBlock Grid.Row="0" Style="{StaticResource Label}" Text="Background strength"/><Slider Grid.Row="0" Grid.Column="1" Minimum="0.2" Maximum="1" SmallChange="0.02" LargeChange="0.08" Value="{Binding BackgroundStrength}" AutomationProperties.Name="Background strength"/><TextBlock Grid.Row="0" Grid.Column="2" Style="{StaticResource Value}" Text="{Binding BackgroundStrength, StringFormat=P0}"/>
+<TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Overall opacity"/><Slider Grid.Row="1" Grid.Column="1" Minimum="0.2" Maximum="1" SmallChange="0.02" LargeChange="0.08" Value="{Binding Opacity}" AutomationProperties.Name="Overall opacity"/><TextBlock Grid.Row="1" Grid.Column="2" Style="{StaticResource Value}" Text="{Binding Opacity, StringFormat=P0}"/>
+</Grid>
+          </StackPanel>
+
+          <Grid x:Name="PageLayout" Visibility="Collapsed">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="310"/><ColumnDefinition Width="36"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <StackPanel>
+              <Border Height="176" Background="#10FFFFFF" BorderBrush="#3CFFFFFF" BorderThickness="2" CornerRadius="10" Padding="3">
+                <ListBox Style="{StaticResource Choices}" ItemContainerStyle="{StaticResource Spot}" SelectedValue="{Binding Position}">
+                  <ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="3" Columns="3"/></ItemsPanelTemplate></ListBox.ItemsPanel>
+<ListBoxItem Tag="TopLeft" ToolTip="Top left" AutomationProperties.Name="Top left" HorizontalContentAlignment="Left" VerticalContentAlignment="Top"/>
+<ListBoxItem Tag="TopCenter" ToolTip="Top center" AutomationProperties.Name="Top center" HorizontalContentAlignment="Center" VerticalContentAlignment="Top"/>
+<ListBoxItem Tag="TopRight" ToolTip="Top right" AutomationProperties.Name="Top right" HorizontalContentAlignment="Right" VerticalContentAlignment="Top"/>
+<ListBoxItem Tag="MiddleLeft" ToolTip="Middle left" AutomationProperties.Name="Middle left" HorizontalContentAlignment="Left" VerticalContentAlignment="Center"/>
+<ListBoxItem Tag="MiddleCenter" ToolTip="Middle center" AutomationProperties.Name="Middle center" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+<ListBoxItem Tag="MiddleRight" ToolTip="Middle right" AutomationProperties.Name="Middle right" HorizontalContentAlignment="Right" VerticalContentAlignment="Center"/>
+<ListBoxItem Tag="BottomLeft" ToolTip="Bottom left" AutomationProperties.Name="Bottom left" HorizontalContentAlignment="Left" VerticalContentAlignment="Bottom"/>
+<ListBoxItem Tag="BottomCenter" ToolTip="Bottom center" AutomationProperties.Name="Bottom center" HorizontalContentAlignment="Center" VerticalContentAlignment="Bottom"/>
+<ListBoxItem Tag="BottomRight" ToolTip="Bottom right" AutomationProperties.Name="Bottom right" HorizontalContentAlignment="Right" VerticalContentAlignment="Bottom"/>
+                </ListBox>
+              </Border>
+              <TextBlock  Style="{StaticResource Hint}" Margin="0,12,0,0" Text="Pick a spot here, or unlock the overlay and move it yourself."/>
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+              <CheckBox IsChecked="{Binding CanDrag}">Unlock to drag</CheckBox>
+              <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,12" Text="While this is on, grab the overlay on your screen and drop it anywhere. It snaps to the edges and the middle. Turn it off to lock it again."/>
+            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="138"/><ColumnDefinition/><ColumnDefinition Width="50"/></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition Height="38"/><RowDefinition Height="38"/><RowDefinition Height="38"/><RowDefinition Height="38"/></Grid.RowDefinitions>
+<TextBlock Grid.Row="0" Style="{StaticResource Label}" Text="Size"/><Slider Grid.Row="0" Grid.Column="1" Minimum="0.6" Maximum="2" SmallChange="0.034999999999999996" LargeChange="0.13999999999999999" Value="{Binding Scale}" AutomationProperties.Name="Size"/><TextBlock Grid.Row="0" Grid.Column="2" Style="{StaticResource Value}" Text="{Binding Scale, StringFormat=P0}"/>
+<TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Rounded corners"/><Slider Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="40" SmallChange="1.0" LargeChange="4.0" Value="{Binding Corners}" AutomationProperties.Name="Rounded corners"/><TextBlock Grid.Row="1" Grid.Column="2" Style="{StaticResource Value}" Text="{Binding Corners, StringFormat=0}"/>
+<TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="Distance from side"/><Slider Grid.Row="2" Grid.Column="1" Minimum="0" Maximum="600" SmallChange="15.0" LargeChange="60.0" Value="{Binding OffsetX}" AutomationProperties.Name="Distance from side"/><TextBlock Grid.Row="2" Grid.Column="2" Style="{StaticResource Value}" Text="{Binding OffsetX, StringFormat=0}"/>
+<TextBlock Grid.Row="3" Style="{StaticResource Label}" Text="Distance from edge"/><Slider Grid.Row="3" Grid.Column="1" Minimum="0" Maximum="600" SmallChange="15.0" LargeChange="60.0" Value="{Binding OffsetY}" AutomationProperties.Name="Distance from edge"/><TextBlock Grid.Row="3" Grid.Column="2" Style="{StaticResource Value}" Text="{Binding OffsetY, StringFormat=0}"/>
+</Grid>
+            </StackPanel>
+          </Grid>
+
+          <Grid x:Name="PageCrosshair" Visibility="Collapsed"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="44"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <StackPanel>
+              <Grid><TextBox x:Name="FindPro" AutomationProperties.Name="Find a player"/><TextBlock x:Name="FindHint" Style="{StaticResource Label}" Foreground="{StaticResource Muted}" Margin="13,0" IsHitTestVisible="False"/></Grid>
+              <ScrollViewer Height="300" Margin="0,8,0,0" VerticalScrollBarVisibility="Auto" Focusable="False"><WrapPanel x:Name="Presets"/></ScrollViewer>
+              <WrapPanel Margin="0,8,0,0"><Button x:Name="CopyCs2" Margin="0,0,8,0">Copy for CS2</Button><Button x:Name="PickImage">Use a picture</Button></WrapPanel>
+              <TextBlock x:Name="CopyHint" Style="{StaticResource Hint}" Margin="0,12,0,0"/>
+              <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0" Text="Drawn in CS2's own pixels. Settings from prosettings.net, December 2026."/>
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+              <Border x:Name="CrosshairTile" Height="112" CornerRadius="10" Margin="0,0,0,8" Background="{StaticResource Wall}">
+                <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                  <Border Grid.Column="1" CornerRadius="0,10,10,0" Background="#59000000"/>
+                  <Canvas x:Name="Enlarged" ClipToBounds="True"/><Canvas x:Name="RealSize" Grid.Column="1" ClipToBounds="True"/>
+                  <TextBlock Text="4 times larger" FontSize="11.5" Margin="10,0,0,7" VerticalAlignment="Bottom"/><TextBlock Grid.Column="1" Text="Real size" FontSize="11.5" Margin="10,0,0,7" VerticalAlignment="Bottom"/>
+                </Grid>
+              </Border>
+              <CheckBox IsChecked="{Binding CrosshairOn}">Show crosshair in games</CheckBox>
+              <Border Height="6"/>
+              <ListBox Style="{StaticResource Choices}" Margin="0,0,-6,0" ItemContainerStyle="{StaticResource Chip}" SelectedValue="{Binding CrosshairShape}"><ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ListBox.ItemsPanel><ListBoxItem Tag="Cross">Cross</ListBoxItem><ListBoxItem Tag="T">T</ListBoxItem><ListBoxItem Tag="X">X</ListBoxItem><ListBoxItem Tag="Dot">Dot</ListBoxItem></ListBox>
+              <Border Height="6"/>
+              <ListBox Style="{StaticResource Choices}" Margin="0,0,-6,0" ItemContainerStyle="{StaticResource Chip}" SelectedValue="{Binding CrosshairShape}"><ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ListBox.ItemsPanel><ListBoxItem Tag="Circle">Circle</ListBoxItem><ListBoxItem Tag="Diamond">Rhomb</ListBoxItem><ListBoxItem Tag="Chevron">Arrow</ListBoxItem><ListBoxItem Tag="Brackets">Frame</ListBoxItem></ListBox>
+              <Grid Margin="0,8,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="84"/><ColumnDefinition/><ColumnDefinition Width="50"/></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition Height="34"/><RowDefinition Height="34"/><RowDefinition Height="34"/><RowDefinition Height="34"/></Grid.RowDefinitions>
+<TextBlock Grid.Row="0" Style="{StaticResource Label}" Text="Size"/><Slider Grid.Row="0" Grid.Column="1" Minimum="1" Maximum="40" SmallChange="0.975" LargeChange="3.9" Value="{Binding CrosshairLength}" AutomationProperties.Name="Size"/><TextBlock Grid.Row="0" Grid.Column="2" Style="{StaticResource Value}" Text="{Binding CrosshairLength, StringFormat=0}"/>
+<TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Thickness"/><Slider Grid.Row="1" Grid.Column="1" Minimum="1" Maximum="12" SmallChange="0.275" LargeChange="1.1" Value="{Binding CrosshairThickness}" AutomationProperties.Name="Thickness"/><TextBlock Grid.Row="1" Grid.Column="2" Style="{StaticResource Value}" Text="{Binding CrosshairThickness, StringFormat=0}"/>
+<TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="Gap"/><Slider Grid.Row="2" Grid.Column="1" Minimum="-4" Maximum="30" SmallChange="1" LargeChange="3.0" Value="{Binding CrosshairGap}" AutomationProperties.Name="Gap"/><TextBlock Grid.Row="2" Grid.Column="2" Style="{StaticResource Value}" Text="{Binding CrosshairGap, StringFormat=0}"/>
+<TextBlock Grid.Row="3" Style="{StaticResource Label}" Text="Opacity"/><Slider Grid.Row="3" Grid.Column="1" Minimum="0.2" Maximum="1" SmallChange="0.02" LargeChange="0.08" Value="{Binding CrosshairOpacity}" AutomationProperties.Name="Opacity"/><TextBlock Grid.Row="3" Grid.Column="2" Style="{StaticResource Value}" Text="{Binding CrosshairOpacity, StringFormat=P0}"/>
+</Grid>
+              <CheckBox MinHeight="34" IsChecked="{Binding CrosshairStretched}" ToolTip="Most pros stretch a 4:3 picture over a wide screen, which makes everything wider">Stretched, like on a 4:3 screen</CheckBox>
+              <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="28"/><ColumnDefinition/></Grid.ColumnDefinitions><CheckBox  IsChecked="{Binding CrosshairDot}">Center dot</CheckBox><CheckBox Grid.Column="2" IsChecked="{Binding CrosshairOutline}">Outline</CheckBox></Grid>
+              <Border Height="8"/>
+              <ListBox Style="{StaticResource Choices}" ItemContainerStyle="{StaticResource SmallSwatch}" SelectedValue="{Binding CrosshairColor}"><ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ListBox.ItemsPanel><ListBoxItem Tag="#5CFF7A" Background="#5CFF7A" ToolTip="Green" AutomationProperties.Name="Green"/><ListBoxItem Tag="#4DF3FF" Background="#4DF3FF" ToolTip="Cyan" AutomationProperties.Name="Cyan"/><ListBoxItem Tag="#FFE45C" Background="#FFE45C" ToolTip="Yellow" AutomationProperties.Name="Yellow"/><ListBoxItem Tag="#F0A63C" Background="#F0A63C" ToolTip="Amber" AutomationProperties.Name="Amber"/><ListBoxItem Tag="#FF5F6D" Background="#FF5F6D" ToolTip="Red" AutomationProperties.Name="Red"/><ListBoxItem Tag="#FF8AF0" Background="#FF8AF0" ToolTip="Pink" AutomationProperties.Name="Pink"/><ListBoxItem Tag="#A78BFA" Background="#A78BFA" ToolTip="Violet" AutomationProperties.Name="Violet"/><ListBoxItem Tag="#FFFFFF" Background="#FFFFFF" ToolTip="White" AutomationProperties.Name="White"/></ListBox>
+            </StackPanel>
+          </Grid>
+
+          <Grid x:Name="PageBehavior" Visibility="Collapsed"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="44"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <StackPanel>
+              <TextBlock Style="{StaticResource Head}" Margin="0,0,0,12" Text="When to show"/>
+              <ListBox Style="{StaticResource Choices}" Margin="0,0,-6,0" ItemContainerStyle="{StaticResource Chip}" SelectedValue="{Binding ShowWhen}"><ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ListBox.ItemsPanel><ListBoxItem Tag="Always">Whole time</ListBoxItem><ListBoxItem Tag="Change">On song change</ListBoxItem></ListBox>
+              <Grid Margin="0,6,0,0"><Grid.Style><Style TargetType="Grid"><Style.Triggers><DataTrigger Binding="{Binding ShowWhen}" Value="Always"><Setter Property="Opacity" Value="0.35"/><Setter Property="IsEnabled" Value="False"/></DataTrigger></Style.Triggers></Style></Grid.Style><Grid.ColumnDefinitions><ColumnDefinition Width="84"/><ColumnDefinition/><ColumnDefinition Width="50"/></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition Height="38"/></Grid.RowDefinitions>
+<TextBlock Style="{StaticResource Label}" Text="Stay for"/><Slider Grid.Column="1" Minimum="3" Maximum="60" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding ShowSeconds}" AutomationProperties.Name="Stay for"/><TextBlock Grid.Column="2" Style="{StaticResource Value}" Text="{Binding ShowSeconds, StringFormat={}{0:0} s}"/></Grid>
+              <TextBlock  Style="{StaticResource Hint}" Margin="0" Text="If your fps drops, choose On song change. The overlay then only pops up for a moment and is gone the rest of the time."/>
+              <CheckBox Margin="0,8,0,0" IsChecked="{Binding HideWhenPaused}">Hide when music is paused</CheckBox><CheckBox  IsChecked="{Binding IgnoreBrowsers}">Ignore browsers</CheckBox><CheckBox x:Name="Startup">Start with Windows</CheckBox>
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+              <TextBlock Style="{StaticResource Head}" Margin="0,0,0,12" Text="Where to show"/>
+              <ListBox Style="{StaticResource Choices}" Margin="0,0,-6,0" ItemContainerStyle="{StaticResource Chip}" SelectedValue="{Binding ShowIn}"><ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ListBox.ItemsPanel><ListBoxItem Tag="Games">All games</ListBoxItem><ListBoxItem Tag="CS2">Only CS2</ListBoxItem><ListBoxItem Tag="Everywhere">Everywhere</ListBoxItem></ListBox>
+              <TextBlock  Style="{StaticResource Hint}" Margin="0,12,0,6" Text="Is a game missing? Add its app name, like minecraft.exe. Use commas for more."/>
+              <TextBox x:Name="ExtraGames" AutomationProperties.Name="Extra games"/>
+              <TextBlock Style="{StaticResource Head}" Margin="0,20,0,12" Text="Motion"/>
+              <ListBox Style="{StaticResource Choices}" Margin="0,0,-6,0" ItemContainerStyle="{StaticResource Chip}" SelectedValue="{Binding Motion}"><ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ListBox.ItemsPanel><ListBoxItem Tag="Light">Light</ListBoxItem><ListBoxItem Tag="Balanced">Balanced</ListBoxItem><ListBoxItem Tag="Smooth">Smooth</ListBoxItem></ListBox>
+              <TextBlock  Style="{StaticResource Hint}" Margin="0,10,0,0" Text="Light moves the sound bars less often and keeps the record still."/>
+              <Button x:Name="Reset" HorizontalAlignment="Left" Margin="0,16,0,0">Reset everything</Button>
+            </StackPanel>
+          </Grid>
+        </Grid>
+      </ScrollViewer>
+    </Grid>
+  </Grid>
 </Grid>

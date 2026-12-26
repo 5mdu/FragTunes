@@ -1,0 +1,43 @@
+<!-- Greeting shown when the app starts. -->
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Width="560" Height="300" Margin="30" TextElement.Foreground="#FFFFFF">
+  <Rectangle RadiusX="22" RadiusY="22" Fill="#121317"><Rectangle.Effect><DropShadowEffect BlurRadius="30" ShadowDepth="6" Direction="270" Opacity="0.55"/></Rectangle.Effect></Rectangle>
+  <Grid x:Name="Body">
+    <Grid x:Name="Ambient"><Rectangle x:Name="AmbientArt" Opacity="0.85"/><Rectangle Fill="#7A0C0D10"/></Grid>
+    <StackPanel VerticalAlignment="Center">
+      <StackPanel x:Name="Wave" Orientation="Horizontal" HorizontalAlignment="Center" Height="72">
+<Rectangle Width="5" Height="72" RadiusX="2.5" RadiusY="2.5" Margin="3,0" Fill="{DynamicResource Tint}"/>
+<Rectangle Width="5" Height="72" RadiusX="2.5" RadiusY="2.5" Margin="3,0" Fill="{DynamicResource Tint}"/>
+<Rectangle Width="5" Height="72" RadiusX="2.5" RadiusY="2.5" Margin="3,0" Fill="{DynamicResource Tint}"/>
+<Rectangle Width="5" Height="72" RadiusX="2.5" RadiusY="2.5" Margin="3,0" Fill="{DynamicResource Tint}"/>
+<Rectangle Width="5" Height="72" RadiusX="2.5" RadiusY="2.5" Margin="3,0" Fill="{DynamicResource Tint}"/>
+<Rectangle Width="5" Height="72" RadiusX="2.5" RadiusY="2.5" Margin="3,0" Fill="{DynamicResource Tint}"/>
+<Rectangle Width="5" Height="72" RadiusX="2.5" RadiusY="2.5" Margin="3,0" Fill="{DynamicResource Tint}"/>
+<Rectangle Width="5" Height="72" RadiusX="2.5" RadiusY="2.5" Margin="3,0" Fill="{DynamicResource Tint}"/>
+<Rectangle Width="5" Height="72" RadiusX="2.5" RadiusY="2.5" Margin="3,0" Fill="{DynamicResource Tint}"/>
+<Rectangle Width="5" Height="72" RadiusX="2.5" RadiusY="2.5" Margin="3,0" Fill="{DynamicResource Tint}"/>
+<Rectangle Width="5" Height="72" RadiusX="2.5" RadiusY="2.5" Margin="3,0" Fill="{DynamicResource Tint}"/>
+<Rectangle Width="5" Height="72" RadiusX="2.5" RadiusY="2.5" Margin="3,0" Fill="{DynamicResource Tint}"/>
+<Rectangle Width="5" Height="72" RadiusX="2.5" RadiusY="2.5" Margin="3,0" Fill="{DynamicResource Tint}"/>
+<Rectangle Width="5" Height="72" RadiusX="2.5" RadiusY="2.5" Margin="3,0" Fill="{DynamicResource Tint}"/>
+<Rectangle Width="5" Height="72" RadiusX="2.5" RadiusY="2.5" Margin="3,0" Fill="{DynamicResource Tint}"/>
+<Rectangle Width="5" Height="72" RadiusX="2.5" RadiusY="2.5" Margin="3,0" Fill="{DynamicResource Tint}"/>
+<Rectangle Width="5" Height="72" RadiusX="2.5" RadiusY="2.5" Margin="3,0" Fill="{DynamicResource Tint}"/>
+<Rectangle Width="5" Height="72" RadiusX="2.5" RadiusY="2.5" Margin="3,0" Fill="{DynamicResource Tint}"/>
+<Rectangle Width="5" Height="72" RadiusX="2.5" RadiusY="2.5" Margin="3,0" Fill="{DynamicResource Tint}"/>
+<Rectangle Width="5" Height="72" RadiusX="2.5" RadiusY="2.5" Margin="3,0" Fill="{DynamicResource Tint}"/>
+<Rectangle Width="5" Height="72" RadiusX="2.5" RadiusY="2.5" Margin="3,0" Fill="{DynamicResource Tint}"/>
+<Rectangle Width="5" Height="72" RadiusX="2.5" RadiusY="2.5" Margin="3,0" Fill="{DynamicResource Tint}"/>
+<Rectangle Width="5" Height="72" RadiusX="2.5" RadiusY="2.5" Margin="3,0" Fill="{DynamicResource Tint}"/>
+<Rectangle Width="5" Height="72" RadiusX="2.5" RadiusY="2.5" Margin="3,0" Fill="{DynamicResource Tint}"/>
+<Rectangle Width="5" Height="72" RadiusX="2.5" RadiusY="2.5" Margin="3,0" Fill="{DynamicResource Tint}"/>
+<Rectangle Width="5" Height="72" RadiusX="2.5" RadiusY="2.5" Margin="3,0" Fill="{DynamicResource Tint}"/>
+<Rectangle Width="5" Height="72" RadiusX="2.5" RadiusY="2.5" Margin="3,0" Fill="{DynamicResource Tint}"/>
+<Rectangle Width="5" Height="72" RadiusX="2.5" RadiusY="2.5" Margin="3,0" Fill="{DynamicResource Tint}"/>
+<Rectangle Width="5" Height="72" RadiusX="2.5" RadiusY="2.5" Margin="3,0" Fill="{DynamicResource Tint}"/>
+      </StackPanel>
+      <TextBlock x:Name="Greeting" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="20" Opacity="0" HorizontalAlignment="Center" Margin="0,26,0,0" Foreground="#DDFFFFFF"/>
+      <TextBlock x:Name="UserName" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="44" FontWeight="SemiBold" Opacity="0" HorizontalAlignment="Center" MaxWidth="500" TextTrimming="CharacterEllipsis" Margin="0,-4,0,0"/>
+    </StackPanel>
+  </Grid>
+  <Rectangle RadiusX="22" RadiusY="22" Stroke="#30FFFFFF" IsHitTestVisible="False"/>
+</Grid>
