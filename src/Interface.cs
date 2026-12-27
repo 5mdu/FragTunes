@@ -34,11 +34,24 @@ namespace FragTunes
             new Theme("Midnight", "#0D111C", "#1D2C52", "#7FB2FF"), new Theme("Graphite", "#121315", "#2C2E33", "#E8E9EB"),
             new Theme("Forest", "#0C1411", "#17402F", "#63DBA0"), new Theme("Crimson", "#170D10", "#4F1724", "#FF7384"),
             new Theme("Violet", "#120E1D", "#38246B", "#B9A0FF"), new Theme("Ocean", "#09151A", "#0F4452", "#55D8E6"),
-            new Theme("Sunset", "#190F12", "#59283A", "#FF9E6B")
+            new Theme("Sunset", "#190F12", "#59283A", "#FF9E6B"),
+            new Theme("Gold", "#16120A", "#4C3B12", "#FFD166"), new Theme("Glass", "#10151F", "#3A4F6E", "#A9DCFF")
         };
 
         /// <summary>Null for "Album", which takes its colors from the current song.</summary>
         public static Theme Of(Settings s) { return s.Theme == "Album" ? null : All.FirstOrDefault(t => t.Name == s.Theme) ?? All[0]; }
+
+        /// <summary>For the glass theme: thin enough to see the blurred desktop, dark enough to read on.</summary>
+        public static readonly Brush Clear = MakeClear();
+
+        static Brush MakeClear()
+        {
+            var brush = new LinearGradientBrush { EndPoint = new Point(1, 1) };
+            foreach (var stop in new[] { "#6A2C3C54", "#8C111722", "#9A0D1119", "#78263448" })
+                brush.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString(stop), brush.GradientStops.Count / 3.0));
+            brush.Freeze();
+            return brush;
+        }
 
         public Brush Backdrop
         {
@@ -62,6 +75,9 @@ namespace FragTunes
         readonly double artOpacity;
         object shown;
         Artwork shownArt;
+        bool seeThrough;
+        /// <summary>The desktop shows through the glass theme. Only where Windows can blur it.</summary>
+        public bool SeeThrough { set { if (seeThrough != value) { seeThrough = value; shown = null; } } }
         Color color;
 
         public Painter(FrameworkElement root)
@@ -95,7 +111,8 @@ namespace FragTunes
             object source = theme != null ? (object)theme : art;
             if (source == shown) return;
             shown = source;
-            if (picture.Fill != null)
+            if (hero != null) hero.Opacity = seeThrough ? 0.32 : 0.6;
+            if (picture.Fill != null && !seeThrough)
             {
                 var ghost = new Rectangle { Fill = picture.Fill, Opacity = picture.Opacity };
                 host.Children.Insert(1, ghost);
@@ -105,7 +122,7 @@ namespace FragTunes
             }
             picture.Opacity = theme != null ? 1 : artOpacity;
             veil.Opacity = theme != null ? 0 : 1;
-            picture.Fill = theme != null ? theme.Backdrop : art == null ? null : new ImageBrush(art.Backdrop) { Stretch = Stretch.UniformToFill };
+            picture.Fill = theme != null ? (seeThrough ? Theme.Clear : theme.Backdrop) : art == null ? null : new ImageBrush(art.Backdrop) { Stretch = Stretch.UniformToFill };
         }
     }
 
@@ -168,6 +185,10 @@ namespace FragTunes
         readonly Settings settings;
         readonly FrameworkElement ui;
         readonly Painter painter;
+        readonly Random random = new Random();
+        Settings beforeSurprise;
+        IntPtr handle;
+        bool seeThrough;
         readonly Dictionary<string, OverlayView> thumbs = new Dictionary<string, OverlayView>();
         readonly TranslateTransform markAt = new TranslateTransform();
         readonly LiveBars live = new LiveBars();
@@ -176,12 +197,13 @@ namespace FragTunes
         Track track;
         Button pickedPro;
         readonly List<KeyValuePair<CrosshairView, Settings>> proViews = new List<KeyValuePair<CrosshairView, Settings>>();
-        readonly CrosshairView realSize = new CrosshairView();
+        // Turns screen pixels into the units of this window, so a crosshair here is as big as in a game.
+        readonly double pixels = SystemParameters.PrimaryScreenWidth / Native.GetSystemMetrics(0);
         bool shownStretched;
         readonly DispatcherTimer thumbsTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(120) };
         // What the small previews of the styles do not show, so changing it leaves them alone.
         static readonly HashSet<string> NotInThumbs = new HashSet<string> { "Welcomed", "Style", "Scale", "Opacity", "Position", "OffsetX", "OffsetY", "CustomX", "CustomY",
-            "CanDrag", "OverlayOn", "ShowIn", "ShowWhen", "ShowSeconds", "ExtraGames", "HideWhenPaused", "IgnoreBrowsers", "Motion", "Animations" };
+            "CanDrag", "OverlayOn", "ShowIn", "ShowWhen", "ShowSeconds", "ExtraGames", "HideWhenPaused", "IgnoreBrowsers", "Motion", "Animations", "Shine" };
 
         public SettingsWindow(Settings settings)
         {
@@ -192,11 +214,7 @@ namespace FragTunes
             ResizeMode = ResizeMode.CanMinimize;
             Background = new SolidColorBrush(Color.FromRgb(0x14, 0x15, 0x18));
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
-            WindowChrome.SetWindowChrome(this, new WindowChrome
-            {
-                CaptionHeight = 38, ResizeBorderThickness = new Thickness(0),
-                GlassFrameThickness = new Thickness(0, 0, 0, 1), UseAeroCaptionButtons = false
-            });
+            SetFrame(new Thickness(0, 0, 0, 1));
             Icon = BitmapFrame.Create(Resource.Open("icon.ico"), BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
 
             ui = (FrameworkElement)Resource.LoadXaml("SettingsWindow.xaml");
@@ -208,6 +226,9 @@ namespace FragTunes
             Find<Button>("CloseWindow").Click += delegate { Close(); };
             Find<Button>("Reset").Click += delegate { settings.CopyFrom(new Settings { Welcomed = true }); };
             Find<ComboBox>("Fonts").ItemsSource = Fonts.SystemFontFamilies.Select(f => f.Source).OrderBy(n => n).ToList();
+            Find<Button>("Surprise").Click += delegate { Surprise(); };
+            Find<Button>("GoBack").Click += delegate { CopyLook(beforeSurprise, settings); beforeSurprise = null; Find<Button>("GoBack").Visibility = Visibility.Collapsed; };
+            ShowShortcuts();
             var startup = Find<CheckBox>("Startup");
             startup.IsChecked = StartWithWindows.Enabled;
             startup.Click += delegate { StartWithWindows.Enabled = startup.IsChecked == true; };
@@ -220,20 +241,13 @@ namespace FragTunes
 
             Find<Border>("Live").Child = live;
             var tile = Find<Border>("CrosshairTile");
-            // Enlarged on the left, exactly as in the game on the right.
-            Find<Canvas>("Enlarged").Children.Add(crosshair);
-            Find<Canvas>("RealSize").Children.Add(realSize);
-            crosshair.LayoutTransform = new ScaleTransform(4, 4);
-            double pixels = SystemParameters.PrimaryScreenWidth / Native.GetSystemMetrics(0);
-            realSize.LayoutTransform = new ScaleTransform(pixels, pixels);
-            crosshair.ScreenHeight = realSize.ScreenHeight = Native.GetSystemMetrics(1);
+            Find<Canvas>("RealSize").Children.Add(crosshair);
+            crosshair.LayoutTransform = new ScaleTransform(pixels, pixels);
+            crosshair.ScreenHeight = Native.GetSystemMetrics(1);
             tile.SizeChanged += delegate
             {
-                double half = tile.ActualWidth / 2, middle = Math.Round(tile.ActualHeight / 2);
-                Canvas.SetLeft(crosshair, Math.Round(half / 2) - 320);
-                Canvas.SetTop(crosshair, middle - 320);
-                Canvas.SetLeft(realSize, Math.Round(half / 2) - Math.Round(80 * pixels));
-                Canvas.SetTop(realSize, middle - Math.Round(80 * pixels));
+                Canvas.SetLeft(crosshair, Math.Round(tile.ActualWidth / 2) - Math.Round(80 * pixels));
+                Canvas.SetTop(crosshair, Math.Round(tile.ActualHeight / 2) - Math.Round(80 * pixels));
             };
             Find<Button>("Previous").Click += delegate { CommandSent(MediaReader.Command.Previous); };
             Find<Button>("PlayPause").Click += delegate { CommandSent(MediaReader.Command.PlayPause); };
@@ -282,6 +296,61 @@ namespace FragTunes
             RefreshThumbs();
         }
 
+        void SetFrame(Thickness glass)
+        {
+            WindowChrome.SetWindowChrome(this, new WindowChrome { CaptionHeight = 38, ResizeBorderThickness = new Thickness(0), GlassFrameThickness = glass, UseAeroCaptionButtons = false });
+        }
+
+        /// <summary>
+        /// The glass theme lets the desktop show through, blurred by Windows. Where Windows cannot do that
+        /// (before Windows 11 22H2) the theme is an ordinary one with an icy color.
+        /// </summary>
+        void UpdateGlass()
+        {
+            if (handle == IntPtr.Zero) return;
+            bool wanted = settings.Theme == "Glass";
+            if (wanted == seeThrough) return;
+            const int Backdrop = 38, SystemMenu = 0x80000;
+            int kind = wanted ? 3 : 1;
+            bool works = Native.DwmSetWindowAttribute(handle, Backdrop, ref kind, 4) == 0;
+            if (wanted && !works) return;
+            seeThrough = wanted;
+            // Without this, Windows paints its own title bar buttons underneath ours.
+            int style = Native.GetWindowLong(handle, -16);
+            Native.SetWindowLong(handle, -16, wanted ? style & ~SystemMenu : style | SystemMenu);
+            SetFrame(wanted ? new Thickness(-1) : new Thickness(0, 0, 0, 1));
+            HwndSource.FromHwnd(handle).CompositionTarget.BackgroundColor = wanted ? Colors.Transparent : Colors.Black;
+            var solid = new SolidColorBrush(Color.FromRgb(0x12, 0x13, 0x17));
+            Background = wanted ? Brushes.Transparent : solid;
+            ((Panel)ui).Background = wanted ? Brushes.Transparent : solid;
+            painter.SeeThrough = wanted;
+        }
+
+        static readonly string[] Look = { "Style", "Background", "Accent", "Corners" };
+
+        static void CopyLook(Settings from, Settings to)
+        {
+            foreach (var name in Look) { var p = typeof(Settings).GetProperty(name); p.SetValue(to, p.GetValue(from, null), null); }
+        }
+
+        /// <summary>A random look for the overlay. The one from before can be brought back.</summary>
+        void Surprise()
+        {
+            if (beforeSurprise == null) { beforeSurprise = new Settings(); CopyLook(settings, beforeSurprise); }
+            Find<Button>("GoBack").Visibility = Visibility.Visible;
+            var others = Styles.Where(s => s != settings.Style).ToArray();
+            settings.Style = others[random.Next(others.Length)];
+            settings.Background = new[] { "Artwork", "Glass", "Glass", "Dark" }[random.Next(4)];
+            settings.Accent = random.Next(2) == 0 ? "auto" : new[] { "#5CFF7A", "#4DF3FF", "#FFE45C", "#F0A63C", "#FF5F6D", "#FF8AF0", "#A78BFA", "#FFFFFF" }[random.Next(8)];
+            settings.Corners = new[] { 0, 10, 16, 24, 32, 40 }[random.Next(6)];
+        }
+
+        void ShowShortcuts()
+        {
+            Find<TextBlock>("ShortcutHint").Text = "Hold Ctrl + Alt and press F9 to show or hide the overlay, F10 for previous, F11 to pause, F12 for next."
+                + (settings.Shortcuts && Hotkeys.Taken != null ? " Another app already uses " + Hotkeys.Taken + "." : "");
+        }
+
         /// <summary>A short "Saved" next to the version, so it is clear that nothing else has to be pressed.</summary>
         void ShowSaved()
         {
@@ -294,7 +363,8 @@ namespace FragTunes
         void OnSettingChanged(object sender, PropertyChangedEventArgs e)
         {
             if (e.PropertyName.StartsWith("Crosshair")) { UpdateCrosshair(); return; }
-            if (e.PropertyName == "Theme") { if (track != null) painter.Update(settings, track.Art); return; }
+            if (e.PropertyName == "Shortcuts") { ShowShortcuts(); return; }
+            if (e.PropertyName == "Theme") { UpdateGlass(); if (track != null) painter.Update(settings, track.Art); return; }
             if (NotInThumbs.Contains(e.PropertyName)) return;
             // Dragging a slider fires a lot, so redraw the thumbnails once things are quiet.
             thumbsTimer.Stop();
@@ -310,15 +380,12 @@ namespace FragTunes
             {
                 var look = new Settings();
                 pro.Use(look);
-                // Three times the real size, since most of these are only a few pixels wide.
-                double zoom = Math.Max(1, Math.Floor(Math.Min(3, 29 / pro.Reach)));
-                var view = new CrosshairView { LayoutTransform = new ScaleTransform(zoom, zoom), IsHitTestVisible = false };
-                // CS2's own pixels, before they are fitted to a screen: what the crosshair pages on the web show.
-                view.ScreenHeight = pro.Height;
+                var view = new CrosshairView { LayoutTransform = new ScaleTransform(pixels, pixels), IsHitTestVisible = false };
+                view.ScreenHeight = Native.GetSystemMetrics(1);
                 view.Apply(look);
                 proViews.Add(new KeyValuePair<CrosshairView, Settings>(view, look));
-                Canvas.SetLeft(view, 40 - 80 * zoom);
-                Canvas.SetTop(view, 29 - 80 * zoom);
+                Canvas.SetLeft(view, 40 - Math.Round(80 * pixels));
+                Canvas.SetTop(view, 29 - Math.Round(80 * pixels));
                 var mine = pro;
                 var button = new Button { Width = 84, Height = 82, Padding = new Thickness(2), Margin = new Thickness(0, 0, 6, 6), Tag = pro.Name,
                     Content = new StackPanel { Children = {
@@ -358,7 +425,6 @@ namespace FragTunes
         void UpdateCrosshair()
         {
             crosshair.Apply(settings);
-            realSize.Apply(settings);
             if (shownStretched != settings.CrosshairStretched)
             {
                 shownStretched = settings.CrosshairStretched;
@@ -435,10 +501,12 @@ namespace FragTunes
         protected override void OnSourceInitialized(EventArgs e)
         {
             base.OnSourceInitialized(e);
-            var handle = new WindowInteropHelper(this).Handle;
+            handle = new WindowInteropHelper(this).Handle;
             int dark = 1, round = 2;
             Native.DwmSetWindowAttribute(handle, 20, ref dark, 4);
             Native.DwmSetWindowAttribute(handle, 33, ref round, 4);
+            UpdateGlass();
+            if (track != null) painter.Update(settings, track.Art);
         }
     }
 

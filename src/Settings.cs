@@ -21,6 +21,7 @@ namespace FragTunes
         double crosshairHeight, crosshairStretch = 4 / 3.0, crosshairOutlineOpacity = 1;
         bool showCover = true, showProgress = true, showTime = true, showBars = true, animations = true;
         bool hideWhenPaused = true, ignoreBrowsers, welcomed, overlayOn = true, canDrag;
+        bool shine = true, shortcuts;
         bool crosshairOn, crosshairDot, crosshairOutline = true, crosshairHalfOutline, crosshairStretched;
 
         /// <summary>Colors of the app itself. The overlay has its own: Accent and Background.</summary>
@@ -56,6 +57,10 @@ namespace FragTunes
         public bool ShowTime { get { return showTime; } set { SetFlag(ref showTime, value); } }
         public bool ShowBars { get { return showBars; } set { SetFlag(ref showBars, value); } }
         public bool Animations { get { return animations; } set { SetFlag(ref animations, value); } }
+        /// <summary>A streak of light when a new song starts.</summary>
+        public bool Shine { get { return shine; } set { SetFlag(ref shine, value); } }
+        /// <summary>Ctrl + Alt + F9 to F12, see <see cref="Hotkeys"/>.</summary>
+        public bool Shortcuts { get { return shortcuts; } set { SetFlag(ref shortcuts, value); } }
         public bool HideWhenPaused { get { return hideWhenPaused; } set { SetFlag(ref hideWhenPaused, value); } }
         public bool IgnoreBrowsers { get { return ignoreBrowsers; } set { SetFlag(ref ignoreBrowsers, value); } }
         public bool Welcomed { get { return welcomed; } set { SetFlag(ref welcomed, value); } }

@@ -26,6 +26,14 @@ It needs Windows 10 (1809 or newer) or Windows 11. The app is not code signed, s
 | **Minimal** | **Ticker** | **Poster** |
 | ![Minimal](docs/style-minimal.png) | ![Ticker](docs/style-ticker.png) | ![Poster](docs/style-poster.png) |
 
+### Liquid glass
+
+| Cover | Wave | Vinyl |
+| :---: | :---: | :---: |
+| ![Cover in glass](docs/style-cover-glass.png) | ![Wave in glass](docs/style-wave-glass.png) | ![Vinyl in glass](docs/style-vinyl-glass.png) |
+
+Pick **Liquid glass** as the overlay background and the game shows through, with light bending along the edges. It works with every style that has a panel. The game behind it is not blurred, because that would cost fps. There is also a glass theme for the menu, where Windows 11 blurs your desktop behind it.
+
 The bars show the real bass, mids and highs of your music player, not the sound of the game.
 
 ## Make it yours
@@ -37,7 +45,7 @@ Every change shows up right away on the overlay and is saved by itself.
 | Color | Behavior |
 | :---: | :---: |
 | ![Color page](docs/settings-color.png) | ![Behavior page](docs/settings-behavior.png) |
-| Seven app themes, or one that matches the album. The overlay has its own accent and background. | Show it the whole time or only when the song changes, in all games, only in CS2, or everywhere. |
+| Nine app themes, or one that matches the album. The overlay has its own accent and background. | Show it the whole time or only when the song changes, in all games, only in CS2, or everywhere. |
 
 | Position | Tray menu |
 | :---: | :---: |
@@ -45,6 +53,19 @@ Every change shows up right away on the overlay and is saved by itself.
 | Pick one of nine spots, or unlock the overlay and drag it. Set its size and how round it is. | Skip, pause and switch styles without opening the settings. |
 
 Close the settings window and FragTunes keeps running in the tray. Double-click its icon to open the settings again. They are kept in `%APPDATA%\FragTunes\settings.json`.
+
+Not sure what you like? **Surprise me** on the Style page makes up a random look, and **Go back** returns to yours.
+
+### Shortcuts
+
+Turn on **Keyboard shortcuts** under **Behavior** to control FragTunes from inside a game.
+
+| Keys | What it does |
+| --- | --- |
+| Ctrl + Alt + F9 | Show or hide the overlay |
+| Ctrl + Alt + F10 | Previous song |
+| Ctrl + Alt + F11 | Pause or play |
+| Ctrl + Alt + F12 | Next song |
 
 ## Crosshairs
 

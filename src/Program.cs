@@ -14,7 +14,7 @@ using Forms = System.Windows.Forms;
 [assembly: AssemblyTitle("FragTunes")]
 [assembly: AssemblyProduct("FragTunes")]
 [assembly: AssemblyDescription("Now playing overlay and crosshair for games")]
-[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyVersion("1.1.1.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 
 namespace FragTunes
@@ -70,6 +70,7 @@ namespace FragTunes
         readonly DateTime started = DateTime.UtcNow;
 
         readonly CrosshairWindow crosshair = new CrosshairWindow();
+        readonly Hotkeys hotkeys = new Hotkeys();
         SettingsWindow window;
         WelcomeWindow welcome;
         TrayMenu menu;
@@ -99,6 +100,7 @@ namespace FragTunes
             {
                 saveTimer.Stop();
                 saveTimer.Start();
+                if (e.PropertyName == "Shortcuts") { hotkeys.Set(settings.Shortcuts); return; }
                 if (e.PropertyName.StartsWith("Crosshair")) { crosshairChanged = true; return; }
                 if (e.PropertyName == "Theme" || applyQueued) return;
                 // One click or drag can change several things. Draw the result once, with the next frame.
@@ -110,6 +112,9 @@ namespace FragTunes
                     overlay.Place(settings, area, true);
                 }), DispatcherPriority.Render);
             };
+
+            hotkeys.Pressed += OnHotkey;
+            hotkeys.Set(settings.Shortcuts);
 
             using (var icon = Resource.Open("icon.ico"))
                 tray = new Forms.NotifyIcon { Icon = new System.Drawing.Icon(icon, Forms.SystemInformation.SmallIconSize), Text = "FragTunes", Visible = true };
@@ -128,6 +133,12 @@ namespace FragTunes
             if (firstRun) settings.Save(settingsPath);
             if ((firstRun || !args.Contains("--quiet")) && !args.Contains("--no-window"))
                 app.Dispatcher.BeginInvoke(new Action(Greet));
+        }
+
+        void OnHotkey(int key)
+        {
+            if (key == 0) settings.OverlayOn = !settings.OverlayOn;
+            else SendCommand(key == 1 ? MediaReader.Command.Previous : key == 2 ? MediaReader.Command.PlayPause : MediaReader.Command.Next);
         }
 
         /// <summary>Changes are saved shortly after the last one, or right away when something closes.</summary>
@@ -256,6 +267,7 @@ namespace FragTunes
         {
             timer.Stop();
             waiter.Unregister(null);
+            hotkeys.Dispose();
             tray.Visible = false;
             tray.Dispose();
         }
@@ -273,14 +285,15 @@ namespace FragTunes
             {
                 try
                 {
-                    foreach (var style in new[] { "Cover", "Wave", "Vinyl", "Minimal", "Ticker", "Poster" })
+                    foreach (var name in new[] { "Cover", "Wave", "Vinyl", "Minimal", "Ticker", "Poster", "Cover-glass", "Wave-glass", "Vinyl-glass" })
                     {
+                        string style = name.Split('-')[0];
                         var view = new OverlayView { Opacity = 1, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-                        view.Apply(new Settings { Style = style });
+                        view.Apply(name == style ? new Settings { Style = style } : new Settings { Style = style, Background = "Glass", Corners = 32 });
                         var stage = new Border { Width = 460, Height = style == "Poster" ? 300 : 150, Child = view, Background = (Brush)Resource.LoadXaml("Stage.xaml") };
                         view.Show(Track.Demo());
                         Layout(stage);
-                        Save(stage, 460, stage.Height, Path.Combine(folder, "style-" + style.ToLowerInvariant() + ".png"));
+                        Save(stage, 460, stage.Height, Path.Combine(folder, "style-" + name.ToLowerInvariant() + ".png"));
                     }
 
                     var window = new SettingsWindow(new Settings())

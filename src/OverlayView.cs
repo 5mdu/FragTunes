@@ -49,6 +49,9 @@ namespace FragTunes
         double coverWidth;
         Thickness textMargin;
         int quiet;
+        GlassPane glass;
+        Rectangle streak;
+        int streaks;
 
         public OverlayView()
         {
@@ -97,21 +100,25 @@ namespace FragTunes
             Toggle("Bars", s.ShowBars);
 
             var host = Part<UIElement>("BgHost");
-            bool panel = host != null && s.Background != "None";
+            bool panel = host != null && s.Background != "None", glassy = panel && s.Background == "Glass";
             if (host != null)
             {
                 host.Visibility = panel ? Visibility.Visible : Visibility.Collapsed;
                 host.Opacity = s.BackgroundStrength;
+                glass.Visibility = glassy ? Visibility.Visible : Visibility.Collapsed;
+                Part<Shape>("Scrim").Visibility = glassy ? Visibility.Collapsed : Visibility.Visible;
+                Part<Shape>("Backdrop").Opacity = glassy ? 0.3 : 1;
                 Part<Shape>("Scrim").Fill = s.Background == "Artwork" ? scrimBrush : new SolidColorBrush(Color.FromRgb(0x0E, 0x10, 0x14));
             }
             Toggle("Shadow", panel);
-            Toggle("Edge", panel);
+            Toggle("Edge", panel && !glassy);
+            bool shaded = panel && !glassy;
             // Shadows go on each text separately. One on the whole group would be redrawn with every bar movement.
             foreach (var name in new[] { "CoverBox", "TitleBox", "Artist", "TimeBox", "TotalBox" })
             {
                 var part = Part<UIElement>(name);
-                if (part != null && (name != "CoverBox" || host == null) && (part.Effect == null) != panel)
-                    part.Effect = panel ? null : new DropShadowEffect { BlurRadius = 7, ShadowDepth = 1, Opacity = 0.95, Color = Colors.Black };
+                if (part != null && (name != "CoverBox" || host == null) && (part.Effect == null) != shaded)
+                    part.Effect = shaded ? null : new DropShadowEffect { BlurRadius = 7, ShadowDepth = 1, Opacity = 0.95, Color = Colors.Black };
             }
 
             frames.Interval = TimeSpan.FromMilliseconds(s.Motion == "Smooth" ? 15 : s.Motion == "Light" ? 80 : hasDisc && s.ShowBars ? 20 : 30);
@@ -135,6 +142,16 @@ namespace FragTunes
             Child = root;
             root.Resources["Accent"] = accent = new SolidColorBrush(accent.Color);
             if (cacheScale > 0) CacheLayers(cacheScale);
+
+            var host = Part<Panel>("BgHost");
+            glass = new GlassPane { Visibility = Visibility.Collapsed };
+            if (host != null) host.Children.Add(glass);
+            var front = Part<Panel>("ClipHost");
+            streak = front == null ? null : new Rectangle
+            {
+                Width = 90, HorizontalAlignment = HorizontalAlignment.Left, Fill = StreakBrush, Visibility = Visibility.Collapsed, IsHitTestVisible = false
+            };
+            if (streak != null) front.Children.Add(streak);
 
             var scrim = Part<Shape>("Scrim");
             scrimBrush = scrim != null ? scrim.Fill : null;
@@ -190,6 +207,16 @@ namespace FragTunes
             if (clip == null || clip.ActualWidth <= 0) return;
             double r = Math.Min(settings.Corners, clip.ActualHeight / 2);
             clip.Clip = new RectangleGeometry(new Rect(0, 0, clip.ActualWidth, clip.ActualHeight), r, r);
+            glass.Radius = r;
+            // Glass is see-through, so its shadow must only show around it.
+            var shadow = Part<UIElement>("Shadow");
+            if (shadow != null)
+            {
+                var around = settings.Background != "Glass" ? null : Geometry.Combine(new RectangleGeometry(new Rect(-60, -60, clip.ActualWidth + 120, clip.ActualHeight + 120)),
+                    clip.Clip, GeometryCombineMode.Exclude, null);
+                if (around != null) around.Freeze();
+                shadow.Clip = around;
+            }
             foreach (var name in new[] { "Edge", "Shadow" })
             {
                 var shape = Part<Rectangle>(name);
@@ -250,6 +277,35 @@ namespace FragTunes
             UpdateTime();
             SyncProgress();
             if (playChanged) UpdateMotion();
+            if (newSong && !first) Streak();
+        }
+
+        static readonly Brush StreakBrush = MakeStreak();
+
+        static Brush MakeStreak()
+        {
+            var brush = new LinearGradientBrush { StartPoint = new Point(0, 0.5), EndPoint = new Point(1, 0.5) };
+            foreach (var stop in new[] { new[] { 0, 0.0 }, new[] { 0x26, 0.35 }, new[] { 0x78, 0.62 }, new[] { 0x1C, 0.72 }, new[] { 0, 1.0 } })
+                brush.GradientStops.Add(new GradientStop(Color.FromArgb((byte)stop[0], 255, 255, 255), stop[1]));
+            brush.Freeze();
+            return brush;
+        }
+
+        /// <summary>A streak of light crosses the panel once when a new song starts.</summary>
+        void Streak()
+        {
+            if (!running || streak == null || !settings.Shine || settings.Motion == "Light" || settings.Background == "None") return;
+            int mine = ++streaks;
+            var light = streak;
+            double height = Math.Max(1, light.Parent is FrameworkElement ? ((FrameworkElement)light.Parent).ActualHeight : 100);
+            var move = new TranslateTransform();
+            light.RenderTransform = new TransformGroup { Children = { new SkewTransform(-20, 0), move } };
+            light.Visibility = Visibility.Visible;
+            var run = To(((FrameworkElement)light.Parent).ActualWidth + height * 0.4 + 10, 900, InOut, 120);
+            run.From = -100;
+            run.Completed += delegate { if (mine == streaks) light.Visibility = Visibility.Collapsed; };
+            move.X = -100;
+            move.BeginAnimation(TranslateTransform.XProperty, run);
         }
 
         void SwapText()
@@ -309,8 +365,9 @@ namespace FragTunes
                 Smooth(new ColorAnimation(color, TimeSpan.FromMilliseconds(600)) { EasingFunction = InOut }));
             else { accent.BeginAnimation(SolidColorBrush.ColorProperty, null); accent.Color = color; }
 
+            glass.Tint = color;
             SetImage("Cover", art == null ? null : hasDisc ? art.Label : art.Cover, crossfade);
-            SetImage("Backdrop", settings.Background == "Artwork" && art != null ? art.Backdrop : null, crossfade);
+            SetImage("Backdrop", (settings.Background == "Artwork" || settings.Background == "Glass") && art != null ? art.Backdrop : null, crossfade);
             Toggle("NoCover", art == null);
         }
 
@@ -326,6 +383,7 @@ namespace FragTunes
                 // Leave the old picture on top of the new one and fade it away.
                 var ghost = (Shape)Activator.CreateInstance(shape.GetType());
                 ghost.Fill = old;
+                ghost.Opacity = shape.Opacity;
                 ghost.Margin = shape.Margin;
                 var from = shape as Rectangle;
                 if (from != null) { ((Rectangle)ghost).RadiusX = from.RadiusX; ((Rectangle)ghost).RadiusY = from.RadiusY; }

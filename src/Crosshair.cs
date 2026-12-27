@@ -277,8 +277,6 @@ namespace FragTunes
             new ProCrosshair("GeT_RiGhT", 7, 3, 0, "#2CFF00", 1050, 1.1111, "CS9RamXrH3TsdoyNbW4dNUdfG3t6LrRCMx6rqjSFm4YLYk", opacity: 0.761, dot: true)
         };
 
-        /// <summary>Distance from the middle to the tip of a line, in CS2's own pixels.</summary>
-        public double Reach { get { return length + gap + Math.Ceiling(thickness / 2.0); } }
         public int Height { get { return height; } }
 
         public void Use(Settings s)

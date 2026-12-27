@@ -60,6 +60,8 @@ namespace FragTunes
             SetProcessInformation(GetCurrentProcess(), 4, ref info, Marshal.SizeOf(info));
         }
 
+        [DllImport("user32.dll", SetLastError = true)] public static extern bool RegisterHotKey(IntPtr window, int id, uint modifiers, uint key);
+        [DllImport("user32.dll")] public static extern bool UnregisterHotKey(IntPtr window, int id);
         [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
     }
 
@@ -345,6 +347,46 @@ namespace FragTunes
             at += (goal - at) * (1 - Math.Exp(-dt * 13));
             if ((goal - at).Length < 0.5) { at = goal; StopGlide(); }
             MoveTo(at);
+        }
+    }
+
+    /// <summary>
+    /// Optional shortcuts that also work in a game. Windows delivers them, so no keyboard hook is needed
+    /// and no other key is ever seen.
+    /// </summary>
+    class Hotkeys : IDisposable
+    {
+        const int Message = 0x312, F9 = 0x78;
+        const uint AltControlNoRepeat = 0x4003;
+        /// <summary>The shortcuts another app already uses, or null.</summary>
+        public static string Taken;
+        /// <summary>0 to 3: show or hide, previous, play or pause, next.</summary>
+        public event Action<int> Pressed;
+        HwndSource window;
+
+        public void Set(bool on)
+        {
+            if (on == (window != null)) return;
+            Taken = null;
+            if (!on) { Dispose(); return; }
+            window = new HwndSource(new HwndSourceParameters("FragTunes shortcuts") { WindowStyle = 0, ParentWindow = new IntPtr(-3) });
+            window.AddHook(OnMessage);
+            for (int i = 0; i < 4; i++)
+                if (!Native.RegisterHotKey(window.Handle, i, AltControlNoRepeat, (uint)(F9 + i))) Taken = (Taken == null ? "F" : Taken + ", F") + (9 + i);
+        }
+
+        IntPtr OnMessage(IntPtr handle, int message, IntPtr id, IntPtr keys, ref bool handled)
+        {
+            if (message == Message && Pressed != null) { handled = true; Pressed(id.ToInt32()); }
+            return IntPtr.Zero;
+        }
+
+        public void Dispose()
+        {
+            if (window == null) return;
+            for (int i = 0; i < 4; i++) Native.UnregisterHotKey(window.Handle, i);
+            window.Dispose();
+            window = null;
         }
     }
 
