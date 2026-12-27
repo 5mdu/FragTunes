@@ -117,7 +117,7 @@ namespace FragTunes
         const double Wide = 4, Pitch = 8;
         public bool Playing;
 
-        readonly DispatcherTimer frames = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(16) };
+        readonly DispatcherTimer frames = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(15) }; // Windows ticks every 15.6 ms, so 16 would wait for two
         readonly System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
         double[] levels = new double[0];
         double last;
@@ -144,7 +144,12 @@ namespace FragTunes
 
         protected override void OnRender(DrawingContext dc)
         {
-            var brush = TryFindResource("Tint") as Brush;
+            var tint = TryFindResource("Tint") as SolidColorBrush;
+            if (tint == null) return;
+            // A copy that never changes. Redrawing this often with the shared brush, while a new theme or song
+            // recolors it, crashes inside WPF's own renderer.
+            var brush = new SolidColorBrush(tint.Color);
+            brush.Freeze();
             int half = levels.Length / 2;
             for (int i = 0; i < levels.Length; i++)
             {
@@ -173,7 +178,10 @@ namespace FragTunes
         readonly List<KeyValuePair<CrosshairView, Settings>> proViews = new List<KeyValuePair<CrosshairView, Settings>>();
         readonly CrosshairView realSize = new CrosshairView();
         bool shownStretched;
-        bool thumbsQueued;
+        readonly DispatcherTimer thumbsTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(120) };
+        // What the small previews of the styles do not show, so changing it leaves them alone.
+        static readonly HashSet<string> NotInThumbs = new HashSet<string> { "Welcomed", "Style", "Scale", "Opacity", "Position", "OffsetX", "OffsetY", "CustomX", "CustomY",
+            "CanDrag", "OverlayOn", "ShowIn", "ShowWhen", "ShowSeconds", "ExtraGames", "HideWhenPaused", "IgnoreBrowsers", "Motion", "Animations" };
 
         public SettingsWindow(Settings settings)
         {
@@ -204,7 +212,7 @@ namespace FragTunes
             startup.IsChecked = StartWithWindows.Enabled;
             startup.Click += delegate { StartWithWindows.Enabled = startup.IsChecked == true; };
 
-            Find<TextBlock>("Version").Text = "Version " + typeof(SettingsWindow).Assembly.GetName().Version.ToString(2);
+            Find<TextBlock>("Version").Text = "Version " + typeof(SettingsWindow).Assembly.GetName().Version.ToString(3);
             var extra = Find<TextBox>("ExtraGames");
             extra.Text = settings.ExtraGames == "none" ? "" : settings.ExtraGames;
             extra.TextChanged += delegate { settings.ExtraGames = extra.Text; };
@@ -247,8 +255,9 @@ namespace FragTunes
             Loaded += delegate { ShowPage(false); };
 
             DataContext = settings;
+            thumbsTimer.Tick += delegate { thumbsTimer.Stop(); RefreshThumbs(); };
             settings.PropertyChanged += OnSettingChanged;
-            Closed += delegate { settings.PropertyChanged -= OnSettingChanged; };
+            Closed += delegate { settings.PropertyChanged -= OnSettingChanged; thumbsTimer.Stop(); };
         }
 
         T Find<T>(string name) where T : class { return (T)ui.FindName(name); }
@@ -284,13 +293,12 @@ namespace FragTunes
 
         void OnSettingChanged(object sender, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName == "Welcomed") return;
             if (e.PropertyName.StartsWith("Crosshair")) { UpdateCrosshair(); return; }
             if (e.PropertyName == "Theme") { if (track != null) painter.Update(settings, track.Art); return; }
+            if (NotInThumbs.Contains(e.PropertyName)) return;
             // Dragging a slider fires a lot, so redraw the thumbnails once things are quiet.
-            if (thumbsQueued) return;
-            thumbsQueued = true;
-            Dispatcher.BeginInvoke(new Action(delegate { thumbsQueued = false; RefreshThumbs(); }), DispatcherPriority.Background);
+            thumbsTimer.Stop();
+            thumbsTimer.Start();
         }
 
         // ---- crosshair page ----

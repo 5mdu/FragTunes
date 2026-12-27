@@ -14,7 +14,7 @@ using Forms = System.Windows.Forms;
 [assembly: AssemblyTitle("FragTunes")]
 [assembly: AssemblyProduct("FragTunes")]
 [assembly: AssemblyDescription("Now playing overlay and crosshair for games")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 
 namespace FragTunes
@@ -78,7 +78,7 @@ namespace FragTunes
         Track track;
         DateTime songSince = DateTime.UtcNow;
         int tick;
-        bool reading, snappy = true, crosshairChanged, wasInGame;
+        bool reading, snappy = true, crosshairChanged, applyQueued, wasInGame;
         readonly string settingsPath;
 
         public Controller(Application app, string settingsPath, EventWaitHandle openSettings, string[] args)
@@ -95,13 +95,20 @@ namespace FragTunes
 
             saveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
             saveTimer.Tick += delegate { SaveNow(); };
-            settings.PropertyChanged += delegate
+            settings.PropertyChanged += (s, e) =>
             {
-                overlay.View.Apply(settings);
-                overlay.Place(settings, area, true);
-                crosshairChanged = true;
                 saveTimer.Stop();
                 saveTimer.Start();
+                if (e.PropertyName.StartsWith("Crosshair")) { crosshairChanged = true; return; }
+                if (e.PropertyName == "Theme" || applyQueued) return;
+                // One click or drag can change several things. Draw the result once, with the next frame.
+                applyQueued = true;
+                app.Dispatcher.BeginInvoke(new Action(delegate
+                {
+                    applyQueued = false;
+                    overlay.View.Apply(settings);
+                    overlay.Place(settings, area, true);
+                }), DispatcherPriority.Render);
             };
 
             using (var icon = Resource.Open("icon.ico"))
